@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { RevenueChart, type ChartBucket, type ChartData } from "@/components/admin/RevenueChart";
+import { ClothesWashed, type WashedBucket, type WashedData } from "@/components/admin/ClothesWashed";
+import { DebtOwed, type DebtSummary } from "@/components/admin/DebtOwed";
 import { Stat } from "@/components/admin/Shell";
 import { Kpi } from "@/components/admin/Kpi";
 import { RangeBar } from "@/components/admin/RangeBar";
@@ -31,7 +33,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
   const range = resolveRange(await searchParams);
   const { supabase } = await requireRole(["super_admin"]);
   const monthStart = `${range.today.slice(0, 8)}01`;
-  const [rec, dash, month, settings, chartDay, chartWeek, chartMonth, chartAll] = await Promise.all([
+  const [rec, dash, month, settings, chartDay, chartWeek, chartMonth, chartAll, washedDay, washedWeek, washedMonth, debt] = await Promise.all([
     supabase.rpc("recovery_detail"),
     supabase.rpc("admin_dashboard", { _from: range.from, _to: range.to }),
     supabase.rpc("finance_overview", { _from: monthStart, _to: range.today }),
@@ -40,7 +42,12 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
     supabase.rpc("admin_revenue_chart", { _bucket: "week" }),
     supabase.rpc("admin_revenue_chart", { _bucket: "month" }),
     supabase.rpc("admin_revenue_chart", { _bucket: "all" }),
+    supabase.rpc("admin_clothes_washed", { _bucket: "day" }),
+    supabase.rpc("admin_clothes_washed", { _bucket: "week" }),
+    supabase.rpc("admin_clothes_washed", { _bucket: "month" }),
+    supabase.rpc("admin_debt_summary"),
   ]);
+  const washed = { day: washedDay.data, week: washedWeek.data, month: washedMonth.data } as unknown as Record<WashedBucket, WashedData | null>;
   const chart = { day: chartDay.data, week: chartWeek.data, month: chartMonth.data, all: chartAll.data } as unknown as Record<ChartBucket, ChartData | null>;
   const r = rec.data as unknown as Recovery | null;
   const d = dash.data as unknown as Dashboard | null;
@@ -95,6 +102,10 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
       )}
 
       {chart.day && <RevenueChart data={chart} />}
+
+      <ClothesWashed data={washed} />
+
+      <DebtOwed data={debt.data as unknown as DebtSummary | null} />
 
       {r && (
         <section aria-label="Cost recovery" className="card p-6">
