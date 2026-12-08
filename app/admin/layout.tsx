@@ -43,6 +43,7 @@ const GROUPS: NavGroup[] = [
   ] },
   { label: "Catalogue", items: [
     { href: "/admin/prices", label: "Price list", icon: "prices" },
+    { href: "/admin/promo", label: "Promo prices", icon: "prices" },
     { href: "/admin/categories", label: "Expense categories", icon: "categories" },
     { href: "/admin/points", label: "Money points", icon: "points" },
   ] },

@@ -821,6 +821,9 @@ export type Database = {
           iron_only_allowed: boolean
           name: string
           price_kobo: number
+          normal_price_kobo: number
+          promo_price_kobo: number | null
+          units: number
           search_terms: string
           sort_order: number
           updated_at: string
@@ -834,6 +837,9 @@ export type Database = {
           iron_only_allowed?: boolean
           name: string
           price_kobo: number
+          normal_price_kobo?: number
+          promo_price_kobo?: number | null
+          units?: number
           search_terms?: string
           sort_order?: number
           updated_at?: string
@@ -847,6 +853,9 @@ export type Database = {
           iron_only_allowed?: boolean
           name?: string
           price_kobo?: number
+          normal_price_kobo?: number
+          promo_price_kobo?: number | null
+          units?: number
           search_terms?: string
           sort_order?: number
           updated_at?: string
@@ -3122,6 +3131,8 @@ export type Database = {
       admin_debt_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       staff_add_subscription: { Args: { _customer: string; _plan_slug: string; _billing_period: string; _mode: string; _money_point: string; _note: string; _school_name?: string }; Returns: Json }
       staff_find_customers: { Args: { _q: string }; Returns: Json }
+      admin_set_promo: { Args: { _active: boolean }; Returns: Json }
+      admin_set_item_prices: { Args: { _item: string; _normal_kobo: number; _promo_kobo: number | null; _units: number }; Returns: Json }
       set_team_weekly_target: { Args: { _week_start: string; _units: number; _pool_kobo: number }; Returns: Json }
       my_commission_wallet: { Args: Record<PropertyKey, never>; Returns: Json }
       request_commission_withdrawal: { Args: Record<PropertyKey, never>; Returns: Json }

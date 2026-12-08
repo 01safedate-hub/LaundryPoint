@@ -17,7 +17,7 @@ export default async function PricesPage() {
   return (
     <div className="space-y-6">
       <div><h1 className="text-2xl font-bold tracking-tight">Price list</h1>
-        <p className="mt-1 text-sm text-ink-soft">What customers see and pay per item for the full service (dry clean: wash and iron). Iron only is worked out from it. A price change applies to new orders only. Take an item off sale instead of deleting it.</p></div>
+        <p className="mt-1 text-sm text-ink-soft">What customers see and pay per item for the full service (dry clean: wash and iron). Iron only is worked out from it. A price change applies to new orders only. Take an item off sale instead of deleting it. While promo prices are on, a price you change here is saved as that item's promo price; manage both lists under <a href="/admin/promo" className="font-medium text-brand-dark underline">Promo prices</a>.</p></div>
       {roles.includes("super_admin") ? <IronOnlyForm pct={Number(cfg.pct_of_dry_clean ?? 40)} minKobo={Number(cfg.min_kobo ?? 20000)} /> : <p className="card p-4 text-sm text-ink-soft">Iron only is {Number(cfg.pct_of_dry_clean ?? 40)}% of the dry clean price, with a minimum of ₦{Number(cfg.min_kobo ?? 20000) / 100}. Only the super admin can change this.</p>}
       <AddCategory kind="item" />
       <ListSearch label="Search the price list" placeholder="Search items or categories, e.g. shirt, duvet, uniforms">
