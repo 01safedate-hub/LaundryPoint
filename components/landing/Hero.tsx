@@ -27,6 +27,7 @@ export function Hero({ eta, open, close, tz, whatsapp }: { eta: number; open: st
             <div className="mt-8 flex flex-wrap gap-3">
               {ai && <WhatsAppConnect href={ai} />}
               <Link href="/request" className="btn-secondary">Request pickup</Link>
+              <Link href="/agent-signup" className="btn-secondary">Partner with us</Link>
             </div>
           </div>
 

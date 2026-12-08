@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export type WashedBucket = "day" | "week" | "month";
+export type WashedBucket = "day" | "week" | "month" | "all";
 export type WashedPoint = { start: string; end: string; pieces: number; orders: number };
 export type WashedData = { bucket: WashedBucket; series: WashedPoint[] };
 
@@ -10,11 +10,12 @@ const TABS: { key: WashedBucket; label: string; now: string; before: string }[] 
   { key: "day", label: "Daily", now: "Today", before: "yesterday" },
   { key: "week", label: "Weekly", now: "This week", before: "last week" },
   { key: "month", label: "Monthly", now: "This month", before: "last month" },
+  { key: "all", label: "All time", now: "This month", before: "last month" },
 ];
 
 const utc = (d: string) => new Date(`${d}T00:00:00Z`);
 const fmt = (d: string, o: Intl.DateTimeFormatOptions) => utc(d).toLocaleDateString("en-NG", { timeZone: "UTC", ...o });
-const tick = (p: WashedPoint, b: WashedBucket) => (b === "month" ? fmt(p.start, { month: "short" }) : fmt(p.start, { day: "numeric", month: "short" }));
+const tick = (p: WashedPoint, b: WashedBucket) => (b === "all" ? fmt(p.start, { month: "short", year: "2-digit" }) : b === "month" ? fmt(p.start, { month: "short" }) : fmt(p.start, { day: "numeric", month: "short" }));
 const period = (p: WashedPoint, b: WashedBucket) =>
   b === "day" ? fmt(p.start, { weekday: "short", day: "numeric", month: "short" })
   : b === "week" ? `${fmt(p.start, { day: "numeric", month: "short" })} – ${fmt(p.end, { day: "numeric", month: "short" })}`
@@ -38,7 +39,7 @@ export function ClothesWashed({ data }: { data: Record<WashedBucket, WashedData 
           <h2 className="text-lg font-semibold">Clothes washed</h2>
           <p className="mt-1 text-sm text-ink-soft">Pieces that reached the shop. Cancelled orders are left out.</p>
         </div>
-        <div role="group" aria-label="Group by" className="flex gap-1">
+        <div role="group" aria-label="Group by" className="flex flex-wrap gap-1">
           {TABS.map((t) => (
             <button key={t.key} type="button" onClick={() => setBucket(t.key)} aria-pressed={bucket === t.key}
               className={`rounded-md px-3 py-1.5 text-sm font-medium ${bucket === t.key ? "bg-ink text-white" : "border border-line bg-white text-ink-soft hover:bg-canvas"}`}>
@@ -64,12 +65,12 @@ export function ClothesWashed({ data }: { data: Record<WashedBucket, WashedData 
               <dd className="text-3xl font-bold tracking-tight">{(prev?.pieces ?? 0).toLocaleString("en-NG")}</dd>
             </div>
             <div>
-              <dt className="text-sm text-ink-mute">Total in chart ({series.length} {bucket === "day" ? "days" : bucket === "week" ? "weeks" : "months"})</dt>
+              <dt className="text-sm text-ink-mute">{bucket === "all" ? `All time (since ${series[0] ? fmt(series[0].start, { month: "short", year: "numeric" }) : "start"})` : `Total in chart (${series.length} ${bucket === "day" ? "days" : bucket === "week" ? "weeks" : "months"})`}</dt>
               <dd className="text-3xl font-bold tracking-tight">{total.toLocaleString("en-NG")}</dd>
             </div>
           </dl>
 
-          <div className="mt-5 flex h-40 items-end gap-1" role="img" aria-label={`Pieces washed per ${bucket}: ${series.map((p) => `${period(p, bucket)} ${p.pieces}`).join(", ")}`}>
+          <div className="mt-5 flex h-40 items-end gap-1" role="img" aria-label={`Pieces washed per ${bucket === "all" ? "month" : bucket}: ${series.map((p) => `${period(p, bucket)} ${p.pieces}`).join(", ")}`}>
             {series.map((p, i) => (
               <div key={p.start} className="flex h-full min-w-0 flex-1 flex-col justify-end" title={`${period(p, bucket)}: ${p.pieces} pieces, ${p.orders} orders`}>
                 {p.pieces > 0 && <span className="mb-0.5 text-center text-[10px] font-medium text-ink-soft">{p.pieces}</span>}

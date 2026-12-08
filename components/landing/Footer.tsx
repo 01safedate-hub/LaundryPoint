@@ -30,6 +30,7 @@ export function Footer({ name, mapsUrl, whatsapp, phone }: { name: string; mapsU
           <Link href="/areas" className="hover:text-white hover:underline">Areas we cover</Link>
           <Link href="/services" className="hover:text-white hover:underline">Services</Link>
           <Link href="/cleaning" className="hover:text-white hover:underline">House cleaning</Link>
+          <Link href="/agent-signup" className="hover:text-white hover:underline">Partner with us</Link>
           <Link href="/guides" className="hover:text-white hover:underline">Guides</Link>
           <Link href="/privacy" className="hover:text-white hover:underline">Privacy Policy</Link>
         </div>

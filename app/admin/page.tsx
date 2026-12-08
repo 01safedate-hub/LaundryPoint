@@ -33,7 +33,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
   const range = resolveRange(await searchParams);
   const { supabase } = await requireRole(["super_admin"]);
   const monthStart = `${range.today.slice(0, 8)}01`;
-  const [rec, dash, month, settings, chartDay, chartWeek, chartMonth, chartAll, washedDay, washedWeek, washedMonth, debt] = await Promise.all([
+  const [rec, dash, month, settings, chartDay, chartWeek, chartMonth, chartAll, washedDay, washedWeek, washedMonth, washedAll, debt] = await Promise.all([
     supabase.rpc("recovery_detail"),
     supabase.rpc("admin_dashboard", { _from: range.from, _to: range.to }),
     supabase.rpc("finance_overview", { _from: monthStart, _to: range.today }),
@@ -45,9 +45,10 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
     supabase.rpc("admin_clothes_washed", { _bucket: "day" }),
     supabase.rpc("admin_clothes_washed", { _bucket: "week" }),
     supabase.rpc("admin_clothes_washed", { _bucket: "month" }),
+    supabase.rpc("admin_clothes_washed", { _bucket: "all" }),
     supabase.rpc("admin_debt_summary"),
   ]);
-  const washed = { day: washedDay.data, week: washedWeek.data, month: washedMonth.data } as unknown as Record<WashedBucket, WashedData | null>;
+  const washed = { day: washedDay.data, week: washedWeek.data, month: washedMonth.data, all: washedAll.data } as unknown as Record<WashedBucket, WashedData | null>;
   const chart = { day: chartDay.data, week: chartWeek.data, month: chartMonth.data, all: chartAll.data } as unknown as Record<ChartBucket, ChartData | null>;
   const r = rec.data as unknown as Recovery | null;
   const d = dash.data as unknown as Dashboard | null;
