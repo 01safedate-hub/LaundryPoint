@@ -3177,6 +3177,12 @@ export type Database = {
       xa_apply: { Args: { _mode: string; _target: number; _address: string; _area: string; _bank_name: string; _bank_account_number: string; _bank_account_name: string; _ref_code: string | null; _terms_version: string }; Returns: Json }
       xa_set_next_target: { Args: { _units: number }; Returns: Json }
       xa_update_bank: { Args: { _bank_name: string; _bank_account_number: string; _bank_account_name: string }; Returns: Json }
+      ia_me: { Args: Record<PropertyKey, never>; Returns: Json }
+      ia_set_target: { Args: { _units: number }; Returns: Json }
+      admin_ia_enroll: { Args: { _user: string; _active: boolean }; Returns: Json }
+      admin_ia_stop_salary: { Args: { _user: string }; Returns: Json }
+      admin_ia_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_ia_mark_paid: { Args: { _user: string; _period: string; _reference: string; _cancel?: boolean }; Returns: Json }
       xa_me: { Args: Record<PropertyKey, never>; Returns: Json }
       xa_clients: { Args: Record<PropertyKey, never>; Returns: Json }
       xa_draft_save: { Args: { _draft: string | null; _customer: string; _items: Json; _note: string }; Returns: Json }
