@@ -9,7 +9,7 @@ import { CustomerNavBell } from "@/components/notifications/CustomerNavBell";
 import { Bell } from "@/components/notifications/Bell";
 import {
   Banknote, BarChart3, BookOpen, ClipboardList, Coins, FileClock, Gauge, Home, Landmark, LayoutDashboard, ListChecks, Menu, MessageCircle, PiggyBank,
-  Receipt, Settings, ImageIcon, HelpCircle, SlidersHorizontal, WashingMachine, Shield, Tags, Target, UserCog, Users, Wallet, X, MailPlus, PackageCheck, Send, Truck, Workflow, type LucideIcon,
+  Receipt, Settings, ImageIcon, HelpCircle, Gift, SlidersHorizontal, WashingMachine, Shield, Tags, Target, UserCog, Users, Wallet, X, MailPlus, PackageCheck, Send, Truck, Workflow, type LucideIcon,
 } from "lucide-react";
 import { NavEditor } from "./NavEditor";
 import { applyLayout, cleanLayout, emptyLayout, type NavLayout } from "@/lib/nav-layout";
@@ -19,10 +19,10 @@ const ICONS: Record<string, LucideIcon> = {
   home: Home, overview: LayoutDashboard, money: Banknote, expenses: Receipt, costs: PiggyBank, staff: Users, settings: Settings,
   weekly: Target, points: Landmark, categories: Tags, prices: ListChecks, customers: UserCog, audit: FileClock, waitlist: MailPlus,
   jobs: Truck, dispatch: Send, receiving: PackageCheck, hub: WashingMachine, orders: Workflow, count: Coins, spending: Wallet, record: ClipboardList, admin: Shield, pay: Gauge, reports: BarChart3, support: MessageCircle,
-  guide: BookOpen, image: ImageIcon, help: HelpCircle,
+  guide: BookOpen, image: ImageIcon, help: HelpCircle, tag: Tags, gift: Gift,
 };
 
-export type NavItem = { href: string; label: string; icon: keyof typeof ICONS | string; exact?: boolean };
+export type NavItem = { href: string; label: string; icon: keyof typeof ICONS | string; exact?: boolean; badge?: string; pulse?: boolean };
 export type NavGroup = { label: string; items: NavItem[] };
 export type NavCustomize = { area: "staff" | "admin"; layout: unknown };
 
@@ -44,6 +44,7 @@ function Links({ groups, onNavigate }: { groups: NavGroup[]; onNavigate?: () => 
                     className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${on ? "bg-brand-tint text-brand-dark" : "text-ink-soft hover:bg-canvas hover:text-ink"}`}>
                     <Icon aria-hidden className={`h-4 w-4 shrink-0 ${on ? "text-brand" : "text-ink-mute"}`} />
                     {i.label}
+                    {i.badge && <span className={`ml-auto rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white ${i.pulse ? "animate-pulse" : ""}`}>{i.badge}</span>}
                   </Link>
                 </li>
               );

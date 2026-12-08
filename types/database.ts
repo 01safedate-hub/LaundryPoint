@@ -1518,6 +1518,7 @@ export type Database = {
           delivery_fare_kobo: number
           demurrage_kobo: number
           discount_kobo: number
+          shortfall_kobo: number
           fulfillment_choice: string | null
           id: string
           instant: boolean
@@ -1579,6 +1580,7 @@ export type Database = {
           delivery_fare_kobo?: number
           demurrage_kobo?: number
           discount_kobo?: number
+          shortfall_kobo?: number
           fulfillment_choice?: string | null
           id?: string
           instant?: boolean
@@ -1640,6 +1642,7 @@ export type Database = {
           delivery_fare_kobo?: number
           demurrage_kobo?: number
           discount_kobo?: number
+          shortfall_kobo?: number
           fulfillment_choice?: string | null
           id?: string
           instant?: boolean
@@ -3184,6 +3187,12 @@ export type Database = {
       admin_ia_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_ia_mark_paid: { Args: { _user: string; _period: string; _reference: string; _cancel?: boolean }; Returns: Json }
       xa_me: { Args: Record<PropertyKey, never>; Returns: Json }
+      desk_record_short_payment: { Args: { _order: string; _paid_kobo: number; _mode: string; _money_point: string; _reason: string; _note: string; _ref_note?: string | null }; Returns: Json }
+      admin_short_payments: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_review_short_payment: { Args: { _id: number; _note: string }; Returns: Json }
+      price_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      xa_materials: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_xa_materials_given: { Args: { _agent: string }; Returns: Json }
       xa_media: { Args: Record<PropertyKey, never>; Returns: Json }
       xa_set_photo: { Args: { _path: string }; Returns: Json }
       admin_xa_media: { Args: Record<PropertyKey, never>; Returns: Json }

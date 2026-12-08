@@ -1,7 +1,7 @@
 import { requireRole } from "@/lib/roles";
 import { naira } from "@/lib/format";
 import { longDate } from "@/lib/money";
-import { PayoutControls, PosterUpload, ReviewControls } from "@/components/agent/AgentAdminTools";
+import { MaterialsGiven, PayoutControls, PosterUpload, ReviewControls } from "@/components/agent/AgentAdminTools";
 
 export const metadata = { title: "External agents" };
 export const dynamic = "force-dynamic";
@@ -19,7 +19,7 @@ export default async function ExternalAgentsPage() {
   const { data, error } = await supabase.rpc("admin_xa_overview");
   const o = data as unknown as Overview | null;
   const { data: mediaRaw } = await supabase.rpc("admin_xa_media");
-  const media = (mediaRaw ?? {}) as Record<string, { photo_path: string | null; poster_path: string | null; photo_at: string | null; poster_at: string | null }>;
+  const media = (mediaRaw ?? {}) as Record<string, { photo_path: string | null; poster_path: string | null; photo_at: string | null; poster_at: string | null; hits: number; materials_needed: number; materials_given_at: string | null }>;
   const mediaPaths = Object.values(media).flatMap((m) => [m.photo_path, m.poster_path]).filter(Boolean) as string[];
   const { data: signed } = mediaPaths.length ? await supabase.storage.from("agent-media").createSignedUrls(mediaPaths, 3600) : { data: [] };
   const signedUrl = (p: string | null | undefined) => (p ? signed?.find((s) => s.path === p)?.signedUrl ?? null : null);
@@ -57,6 +57,8 @@ export default async function ExternalAgentsPage() {
               {photo ? <a href={photo} target="_blank" rel="noopener noreferrer" download><img src={photo} alt={`${a.name ?? "Partner"} photo`} className="h-14 w-14 rounded-md object-cover" /></a> : <span className="text-xs text-ink-mute">No photo yet</span>}
               <span className="text-xs text-ink-soft">{photo ? "Tap the photo to download it for the poster." : "They have not uploaded a photo yet."}{poster ? <> · <a href={poster} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-dark underline">current poster</a></> : ""}</span>
               {o.can_admin && <PosterUpload agentId={a.id} hasPoster={!!poster} />}
+              <span className="w-full text-xs text-ink-soft">Materials: {m?.materials_given_at ? "given" : `${m?.hits ?? 0} of ${m?.materials_needed ?? 2} targets reached`}</span>
+              {o.can_admin && m && !m.materials_given_at && m.hits >= m.materials_needed && <MaterialsGiven agentId={a.id} name={a.name ?? "this partner"} />}
             </div>
           );
         })()}

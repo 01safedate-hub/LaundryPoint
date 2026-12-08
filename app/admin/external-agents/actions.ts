@@ -56,3 +56,11 @@ export async function savePoster(agentId: string, path: string): Promise<R> {
   refresh();
   return { ok: true, message: "Poster saved. The partner has been emailed to download it." };
 }
+
+export async function markMaterialsGiven(agentId: string): Promise<R> {
+  const { supabase } = await requireRole([...ADMIN]);
+  const { error } = await supabase.rpc("admin_xa_materials_given", { _agent: agentId });
+  if (error) return { ok: false, message: error.message.includes("not_eligible") ? "They have not reached their target enough times yet." : error.message.includes("wrong_state") ? "Already marked as given." : agentError(error.message) };
+  refresh();
+  return { ok: true, message: "Marked as given." };
+}

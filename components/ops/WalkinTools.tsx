@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { addWalkinCustomer, deskCancelDelivery, deskCancelWalkin, deskHandover, deskPayDelivery, deskPayLink, deskReopenCount, deskRequestDelivery, deskSetInstant, deskTakePayment, deskUpgradeCustomer, findDeskCustomers, startPlanDropoff, startWalkin } from "@/app/staff/(app)/ops-actions";
+import { addWalkinCustomer, deskCancelDelivery, deskCancelWalkin, deskHandover, deskPayDelivery, deskPayLink, deskReopenCount, deskRequestDelivery, deskSetInstant, deskShortPayment, deskTakePayment, deskUpgradeCustomer, findDeskCustomers, startPlanDropoff, startWalkin } from "@/app/staff/(app)/ops-actions";
 import { inputCls, labelCls } from "@/components/admin/ui";
 import { naira } from "@/lib/format";
 import { instantRateText } from "@/lib/services";
@@ -245,3 +245,62 @@ export function DeliveryPanel({ orderId, customerId, status, address, fareKobo, 
   );
 }
 
+
+const SHORT_REASON_LABELS: [string, string][] = [
+  ["refused_price", "Client refused the price"], ["damaged_or_stained", "Complained about damage or stain"], ["missing_item", "Said an item is missing"],
+  ["late", "Clothes were late"], ["agreed_discount", "Manager agreed a discount"], ["other", "Other"],
+];
+
+/** When a client will not pay in full: record what they really paid, why, and the difference is noted for the manager. */
+export function WalkinShortPay({ orderId, points, dueKobo }: { orderId: string; points: { id: string; name: string }[]; dueKobo: number }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [paid, setPaid] = useState("");
+  const [mode, setMode] = useState<"cash" | "transfer" | "pos">("cash");
+  const [point, setPoint] = useState(points[0]?.id ?? "");
+  const [reason, setReason] = useState("");
+  const [note, setNote] = useState("");
+  const [ref, setRef] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const paidKobo = Math.round((Number(paid) || 0) * 100);
+  const diff = dueKobo - paidKobo;
+  const valid = paid.trim() !== "" && paidKobo >= 0 && paidKobo < dueKobo && reason && note.trim().length >= 5 && (paidKobo === 0 || (point && (mode === "cash" || ref.trim().length >= 3)));
+  if (!open) return <button type="button" className="text-sm font-medium text-amber-800 underline" onClick={() => setOpen(true)}>Client will not pay in full?</button>;
+  return (
+    <form className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4" onSubmit={async (e) => {
+      e.preventDefault();
+      if (!window.confirm(`Client pays ${naira(paidKobo)} instead of ${naira(dueKobo)}. ${naira(diff)} will be written down as not paid. Continue?`)) return;
+      setBusy(true); setErr(null);
+      const r = await deskShortPayment(orderId, paidKobo / 100, mode, point, reason, note, ref);
+      setBusy(false);
+      if (r.ok) router.refresh(); else setErr(r.message);
+    }}>
+      <p className="font-semibold text-amber-950">Short payment</p>
+      <p className="text-sm text-amber-900">Use this only when the client refuses to pay the full {naira(dueKobo)}. The order goes ahead, the difference is saved, and the manager gets an email.</p>
+      {err && <p role="alert" className="text-sm text-red-700">{err}</p>}
+      <div><label htmlFor="sp-amt" className={labelCls}>How much did the client actually pay? (₦)</label>
+        <input id="sp-amt" type="number" inputMode="numeric" min={0} step={1} value={paid} onChange={(e) => setPaid(e.target.value)} className={inputCls} required /></div>
+      {paid.trim() !== "" && paidKobo < dueKobo && <p className="text-sm">Not paid: <strong className="text-red-700">{naira(diff)}</strong></p>}
+      {paidKobo > 0 && (
+        <>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="How they paid">
+            {(["cash", "transfer", "pos"] as const).map((m) => <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={`rounded-md border px-4 py-2 text-sm ${mode === m ? "border-brand bg-white font-semibold text-brand-dark" : "border-line bg-white"}`}>{m === "cash" ? "Cash" : m === "transfer" ? "Bank transfer" : "POS card"}</button>)}
+          </div>
+          <div><label htmlFor="sp-mp" className={labelCls}>Money goes into</label><select id="sp-mp" value={point} onChange={(e) => setPoint(e.target.value)} className={inputCls}>{points.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+          {mode !== "cash" && <div><label htmlFor="sp-ref" className={labelCls}>{mode === "transfer" ? "Sender name or transfer reference" : "POS receipt number"}</label><input id="sp-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={120} className={inputCls} /></div>}
+        </>
+      )}
+      <div><label htmlFor="sp-reason" className={labelCls}>Reason</label>
+        <select id="sp-reason" value={reason} onChange={(e) => setReason(e.target.value)} className={inputCls} required>
+          <option value="">Choose…</option>{SHORT_REASON_LABELS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select></div>
+      <div><label htmlFor="sp-note" className={labelCls}>What happened? (the client&apos;s words)</label>
+        <textarea id="sp-note" value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={500} className={inputCls} required /></div>
+      <div className="flex flex-wrap gap-2">
+        <button className="btn-primary" disabled={busy || !valid}>{busy ? "Saving" : "Save short payment"}</button>
+        <button type="button" className="btn-secondary" disabled={busy} onClick={() => setOpen(false)}>Back</button>
+      </div>
+    </form>
+  );
+}

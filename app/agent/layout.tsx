@@ -12,7 +12,11 @@ const GROUPS: NavGroup[] = [
     { href: "/agent/orders", label: "Order lists", icon: "record" },
     { href: "/agent/payouts", label: "My pay", icon: "money" },
   ] },
-  { label: "Marketing", items: [{ href: "/agent/poster", label: "My poster", icon: "image" }] },
+  { label: "Marketing", items: [
+    { href: "/agent/prices", label: "Prices", icon: "tag" },
+    { href: "/agent/poster", label: "My poster", icon: "image" },
+    { href: "/agent/materials", label: "Materials", icon: "gift", badge: "Free", pulse: true },
+  ] },
   { label: "Help", items: [{ href: "/agent/help", label: "How it works", icon: "help" }] },
 ];
 

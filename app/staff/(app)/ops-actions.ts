@@ -426,3 +426,21 @@ export async function resendClientInvite(inviteId: string): Promise<R> {
   revalidatePath("/staff/referrals");
   return { ok: true, message: `Invitation resent. ${result.resend_count ?? 0} of 2 resends used.` };
 }
+
+const SHORT_REASONS = ["refused_price", "damaged_or_stained", "missing_item", "late", "agreed_discount", "other"];
+export async function deskShortPayment(orderId: string, paidNaira: number, mode: "cash" | "transfer" | "pos", moneyPoint: string, reason: string, note: string, refNote: string): Promise<R> {
+  const { supabase } = await requireRole([...DESK]);
+  if (!Number.isFinite(paidNaira) || paidNaira < 0) return { ok: false, message: "Type how much the client actually paid (0 if nothing)." };
+  if (!SHORT_REASONS.includes(reason)) return { ok: false, message: "Choose a reason." };
+  if (note.trim().length < 5) return { ok: false, message: "Explain what happened (at least 5 characters)." };
+  const { error } = await supabase.rpc("desk_record_short_payment", {
+    _order: orderId, _paid_kobo: Math.round(paidNaira * 100), _mode: mode, _money_point: moneyPoint, _reason: reason, _note: note.trim().slice(0, 500), _ref_note: refNote.trim().slice(0, 120),
+  });
+  if (error) {
+    if (error.message.includes("invalid_amount")) return { ok: false, message: "The amount paid must be less than what the client owes. If they paid in full, use the normal payment button." };
+    if (error.message.includes("note_required")) return { ok: false, message: "Add the reason, and for transfer or POS the sender name or receipt number." };
+    return { ok: false, message: friendlyError(error.message) };
+  }
+  revalidatePath(`/staff/walkin/${orderId}`);
+  return { ok: true, message: "Saved. The difference has been noted and the manager has been told." };
+}

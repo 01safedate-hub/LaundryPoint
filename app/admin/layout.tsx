@@ -38,6 +38,7 @@ const GROUPS: NavGroup[] = [
     { href: "/staff/guide/progress", label: "Staff guide progress", icon: "guide" },
     { href: "/admin/customers", label: "Customers and growth", icon: "customers" },
     { href: "/admin/inhouse-agents", label: "Delivery agent pay", icon: "money" },
+    { href: "/admin/short-payments", label: "Short payments", icon: "expenses" },
     { href: "/admin/external-agents", label: "External agents", icon: "customers" },
     { href: "/admin/subscriptions", label: "Subscribers", icon: "customers" },
     { href: "/admin/subscription-plans", label: "Subscription plans", icon: "prices" },

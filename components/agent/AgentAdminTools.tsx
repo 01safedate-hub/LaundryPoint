@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { closePickup, markHubVisit, markPayout, receiveDraft, reviewAgent, savePoster } from "@/app/admin/external-agents/actions";
+import { closePickup, markHubVisit, markPayout, receiveDraft, reviewAgent, savePoster, markMaterialsGiven } from "@/app/admin/external-agents/actions";
 import { createClient } from "@/lib/supabase/client";
 
 type R = { ok: boolean; message: string };
@@ -101,6 +101,16 @@ export function PosterUpload({ agentId, hasPoster }: { agentId: string; hasPoste
         {busy ? "Uploading…" : hasPoster ? "Replace poster" : "Upload poster"}
         <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" disabled={busy} onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
       </label>
+      <Msg m={msg} />
+    </div>
+  );
+}
+
+export function MaterialsGiven({ agentId, name }: { agentId: string; name: string }) {
+  const { busy, msg, run } = useRun();
+  return (
+    <div className="space-y-1">
+      <button type="button" className="btn-secondary !px-3 !py-1.5" disabled={busy} onClick={() => { if (window.confirm(`Confirm you have given ${name} their LaundryPoint materials?`)) void run(() => markMaterialsGiven(agentId)); }}>Materials given</button>
       <Msg m={msg} />
     </div>
   );

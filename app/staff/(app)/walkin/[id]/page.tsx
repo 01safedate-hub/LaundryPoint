@@ -4,7 +4,7 @@ import { requireRole } from "@/lib/roles";
 import { naira } from "@/lib/format";
 import { STATUS_LABEL } from "@/lib/orders";
 import { Itemiser } from "@/components/ops/AgentTools";
-import { DeliveryPanel, WalkinActions, WalkinInstant, WalkinPay } from "@/components/ops/WalkinTools";
+import { DeliveryPanel, WalkinActions, WalkinInstant, WalkinPay, WalkinShortPay } from "@/components/ops/WalkinTools";
 import { PhoneActions } from "@/components/ops/PhoneActions";
 import { AssignForm } from "@/components/ops/DeskTools";
 import { PrintButton } from "@/components/orders/PrintButton";
@@ -64,7 +64,7 @@ export default async function WalkinOrder({ params }: { params: Promise<{ id: st
   const ironById = new Map((svcPrices ?? []).map((p) => [p.item_id, p.iron_only_kobo == null ? null : Number(p.iron_only_kobo)]));
   const initial: Record<string, number> = {};
   for (const l of lines ?? []) if (l.item_id) initial[lineKey(l.item_id, l.service)] = l.qty;
-  const total = Math.max(0, o.items_total_kobo - o.discount_kobo) + o.instant_fee_kobo;
+  const total = Math.max(0, o.items_total_kobo - o.discount_kobo - Number(o.shortfall_kobo ?? 0)) + o.instant_fee_kobo;
   const moving = ["count_confirmed", "received", "in_house", "awaiting_delivery_fare", "out_for_delivery"].includes(o.status);
   const paidLabel = pay ? (pay.mode === "cash" ? "Cash" : pay.mode === "transfer" ? "Bank transfer" : "POS card") : "";
   return (
@@ -77,6 +77,7 @@ export default async function WalkinOrder({ params }: { params: Promise<{ id: st
         {(related ?? []).length > 0 && <p className="mt-1 text-sm">Linked orders: {(related ?? []).map((r) => <Link key={r.id} href={`/staff/walkin/${r.id}`} className="mr-2 font-medium text-brand-dark underline">#{r.order_no}{r.instant ? " (instant)" : ""}</Link>)}</p>}
         {onPlan && <p className="mt-1 text-sm font-medium text-brand-dark">Plan drop-off: {spPlan?.name ?? "monthly plan"}. Count everything; the plan decides what is covered.</p>}
         {quick && <p className="mt-1 text-sm font-medium text-brand-dark">Quick order taken in the field by an agent. We deliver it back to {returnDestination ?? o.pickup_address}.</p>}
+        {Number(o.shortfall_kobo ?? 0) > 0 && <p className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-sm font-medium text-amber-900">Short payment: client did not pay {naira(Number(o.shortfall_kobo))}. Noted for the manager.</p>}
         {o.notes && <p className="mt-1 text-sm">Note: {o.notes}</p>}
       </div>
 
@@ -111,6 +112,7 @@ export default async function WalkinOrder({ params }: { params: Promise<{ id: st
           {o.instant_fee_kobo > 0 && <p className="text-sm text-ink-soft">Includes instant delivery {naira(o.instant_fee_kobo)}.</p>}
           <p className="text-2xl font-bold">Customer pays {naira(total)}</p>
           <WalkinPay orderId={id} points={(pts ?? []).map((p) => ({ id: p.id, name: p.name }))} due={naira(total)} />
+          <WalkinShortPay orderId={id} points={(pts ?? []).map((p) => ({ id: p.id, name: p.name }))} dueKobo={total} />
           {o.source === "walk_in" && <DeskPayLater orderId={id} />}
           <div className="flex flex-wrap gap-4 border-t border-line pt-4"><WalkinActions orderId={id} kind="reopen" /><WalkinActions orderId={id} kind="cancel" /></div>
         </section>
