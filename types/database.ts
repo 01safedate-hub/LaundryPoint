@@ -811,6 +811,42 @@ export type Database = {
         }
         Relationships: []
       }
+      external_agents: {
+        Row: { user_id: string; code: string; status: string; mode: string; target_units: number; next_target_units: number | null; address: string; area: string | null; bank_name: string; bank_account_number: string; bank_account_name: string; referred_by: string | null; terms_version: string; terms_accepted_at: string; hub_visited_at: string | null; hub_visit_by: string | null; approved_at: string | null; reviewed_by: string | null; review_note: string | null; created_at: string; updated_at: string }
+        Insert: { [key: string]: never }
+        Update: { [key: string]: never }
+        Relationships: []
+      }
+      external_agent_drafts: {
+        Row: { id: string; agent_id: string; customer_id: string; items: Json; pieces: number; est_kobo: number; status: string; note: string | null; pickup_id: string | null; order_id: string | null; submitted_at: string | null; received_at: string | null; received_by: string | null; created_at: string; updated_at: string }
+        Insert: { [key: string]: never }
+        Update: { [key: string]: never }
+        Relationships: []
+      }
+      external_agent_pickups: {
+        Row: { id: string; agent_id: string; status: string; pieces: number; address: string; note: string | null; requested_at: string; handled_at: string | null; handled_by: string | null }
+        Insert: { [key: string]: never }
+        Update: { [key: string]: never }
+        Relationships: []
+      }
+      external_agent_weeks: {
+        Row: { agent_id: string; week_start: string; mode: string; target_units: number; target_pay_kobo: number; units: number; revenue_kobo: number; orders: number; hit: boolean; gross_kobo: number; referral_share_kobo: number; net_kobo: number; closed_at: string }
+        Insert: { [key: string]: never }
+        Update: { [key: string]: never }
+        Relationships: []
+      }
+      external_agent_payouts: {
+        Row: { id: string; agent_id: string; kind: string; week_start: string | null; amount_kobo: number; status: string; requested_at: string; paid_at: string | null; paid_by: string | null; reference: string | null }
+        Insert: { [key: string]: never }
+        Update: { [key: string]: never }
+        Relationships: []
+      }
+      external_agent_ledger: {
+        Row: { id: number; agent_id: string; kind: string; amount_kobo: number; week_start: string | null; related_agent: string | null; payout_id: string | null; note: string | null; created_at: string }
+        Insert: { [key: string]: never }
+        Update: { [key: string]: never }
+        Relationships: []
+      }
       items: {
         Row: {
           active: boolean
@@ -3136,6 +3172,26 @@ export type Database = {
       client_agent: { Args: { _customer: string }; Returns: Json }
       desk_set_client_agent: { Args: { _customer: string; _agent: string | null; _none: boolean; _note: string | null }; Returns: Json }
       agent_claim_new_client: { Args: { _customer: string }; Returns: boolean }
+      xa_public_info: { Args: { _code?: string | null }; Returns: Json }
+      xa_quote: { Args: { _mode: string; _units: number }; Returns: Json }
+      xa_apply: { Args: { _mode: string; _target: number; _address: string; _area: string; _bank_name: string; _bank_account_number: string; _bank_account_name: string; _ref_code: string | null; _terms_version: string }; Returns: Json }
+      xa_set_next_target: { Args: { _units: number }; Returns: Json }
+      xa_update_bank: { Args: { _bank_name: string; _bank_account_number: string; _bank_account_name: string }; Returns: Json }
+      xa_me: { Args: Record<PropertyKey, never>; Returns: Json }
+      xa_clients: { Args: Record<PropertyKey, never>; Returns: Json }
+      xa_draft_save: { Args: { _draft: string | null; _customer: string; _items: Json; _note: string }; Returns: Json }
+      xa_draft_submit: { Args: { _draft: string }; Returns: Json }
+      xa_draft_cancel: { Args: { _draft: string }; Returns: Json }
+      xa_request_pickup: { Args: { _address: string; _note: string }; Returns: Json }
+      xa_request_withdrawal: { Args: Record<PropertyKey, never>; Returns: Json }
+      xa_drafts: { Args: Record<PropertyKey, never>; Returns: Json }
+      desk_xa_queue: { Args: Record<PropertyKey, never>; Returns: Json }
+      desk_xa_receive: { Args: { _draft: string }; Returns: string }
+      desk_xa_pickup_done: { Args: { _pickup: string; _cancel: boolean }; Returns: Json }
+      admin_xa_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_xa_hub_visit: { Args: { _agent: string }; Returns: Json }
+      admin_xa_review: { Args: { _agent: string; _decision: string; _note: string | null }; Returns: Json }
+      admin_xa_mark_paid: { Args: { _payout: string; _reference: string; _cancel?: boolean }; Returns: Json }
       admin_set_item_prices: { Args: { _item: string; _normal_kobo: number; _promo_kobo: number | null; _units: number }; Returns: Json }
       set_team_weekly_target: { Args: { _week_start: string; _units: number; _pool_kobo: number }; Returns: Json }
       my_commission_wallet: { Args: Record<PropertyKey, never>; Returns: Json }

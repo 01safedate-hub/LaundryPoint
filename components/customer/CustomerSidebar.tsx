@@ -22,6 +22,7 @@ const GROUPS: NavGroup[] = [
 export function CustomerSidebar({ onboarding = false, name = "Customer account" }: { onboarding?: boolean; name?: string }) {
   const [hasActiveSubscription, setHasActiveSubscription] = useState(false);
   const [hasCustoms, setHasCustoms] = useState(false);
+  const [isAgent, setIsAgent] = useState(false);
 
   useEffect(() => {
     if (onboarding) return;
@@ -38,6 +39,8 @@ export function CustomerSidebar({ onboarding = false, name = "Customer account" 
       if (mounted) setHasActiveSubscription(Boolean(data?.length));
       const { data: customs } = await supabase.rpc("my_customs");
       if (mounted) setHasCustoms(Array.isArray(customs) && customs.length > 0);
+      const { data: agentRow } = await supabase.from("external_agents").select("user_id").eq("user_id", user.id).maybeSingle();
+      if (mounted) setIsAgent(Boolean(agentRow));
     });
     return () => { mounted = false; };
   }, [onboarding]);
@@ -51,6 +54,7 @@ export function CustomerSidebar({ onboarding = false, name = "Customer account" 
       ] }]
     : [{ label: "My LaundryPoint", items: [
         { href: "/dashboard", label: "Dashboard", icon: "overview", exact: true },
+        ...(isAgent ? [{ href: "/agent", label: "My agent page", icon: "money", exact: false }] : []),
         { href: "/orders", label: "My orders", icon: "dispatch", exact: true },
         hasActiveSubscription ? MANAGE_ITEM : PLAN_ITEM,
         ...(hasCustoms ? [{ href: "/my-customs", label: "My customs", icon: "customers", exact: false }] : []),

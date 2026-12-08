@@ -73,6 +73,9 @@ export function LoginForm({ next }: { next: string }) {
       setError("We couldn't verify your account routing. Please try again.");
       return;
     }
+    // External agents land on their agent page.
+    const { data: agentRow } = await supabase.from("external_agents").select("user_id").eq("user_id", user.id).maybeSingle();
+    if (agentRow) { router.replace("/agent"); router.refresh(); return; }
     router.replace("/dashboard");
     router.refresh();
     return;
