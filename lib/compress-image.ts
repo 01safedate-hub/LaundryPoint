@@ -21,11 +21,11 @@ const toBlob = (c: HTMLCanvasElement, type: string, q: number) => new Promise<Bl
 export function extFor(blob: Blob) { return blob.type === "image/webp" ? "webp" : "jpg"; }
 
 /** Returns a WebP (or JPEG where WebP is not supported) under 20 KB. Throws "too_big" if the picture cannot be made small enough. */
-export async function compressImage(file: Blob): Promise<Blob> {
+export async function compressImage(file: Blob, maxBytes: number = MAX_IMAGE_BYTES, steps: number[] = STEPS): Promise<Blob> {
   if (!/^image\//.test(file.type)) throw new Error("not_image");
   const src = await load(file);
   try {
-    for (const maxW of STEPS) {
+    for (const maxW of steps) {
       const scale = Math.min(1, maxW / src.w);
       const w = Math.max(1, Math.round(src.w * scale));
       const h = Math.max(1, Math.round(src.h * scale));
@@ -38,7 +38,7 @@ export async function compressImage(file: Blob): Promise<Blob> {
       for (const q of QUALITIES) {
         let b = await toBlob(c, "image/webp", q);
         if (!b || b.type !== "image/webp") b = await toBlob(c, "image/jpeg", q);
-        if (b && b.size <= MAX_IMAGE_BYTES) return b;
+        if (b && b.size <= maxBytes) return b;
       }
     }
   } finally { src.close(); }

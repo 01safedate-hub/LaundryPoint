@@ -19,14 +19,14 @@ export default async function AgentPayouts() {
     <>
       <h1 className="text-2xl font-bold tracking-tight">My pay</h1>
       <section className="card overflow-x-auto" aria-labelledby="weeks">
-        <h2 id="weeks" className="border-b border-line p-4 text-lg font-semibold">Weeks</h2>
-        {(weeks ?? []).length === 0 ? <p className="p-5 text-sm text-ink-soft">Your first week is worked out on Monday.</p> : (
+        <h2 id="weeks" className="border-b border-line p-4 text-lg font-semibold">Rounds (one round = one week, Monday to Sunday)</h2>
+        {(weeks ?? []).length === 0 ? <p className="p-5 text-sm text-ink-soft">Your first round is worked out on Monday, after it ends.</p> : (
           <table className="w-full min-w-[560px] text-sm">
-            <thead><tr className="text-left text-xs text-ink-mute"><th className="p-3 font-medium">Week of</th><th className="p-3 font-medium">Clothes</th><th className="p-3 font-medium">Result</th><th className="p-3 text-right font-medium">Earned</th><th className="p-3 text-right font-medium">Referral 1%</th><th className="p-3 text-right font-medium">Paid to you</th></tr></thead>
+            <thead><tr className="text-left text-xs text-ink-mute"><th className="p-3 font-medium">Round starting</th><th className="p-3 font-medium">Clothes</th><th className="p-3 font-medium">Result</th><th className="p-3 text-right font-medium">Earned</th><th className="p-3 text-right font-medium">Referral 1%</th><th className="p-3 text-right font-medium">Paid to you</th></tr></thead>
             <tbody>{(weeks ?? []).map((w) => (
               <tr key={w.week_start} className="border-t border-line">
                 <td className="p-3">{longDate(w.week_start)}</td><td className="p-3">{w.units} of {w.target_units}</td>
-                <td className="p-3">{w.hit ? <span className="text-emerald-700">Target hit</span> : <span>Missed (10% of {naira(Number(w.revenue_kobo))})</span>}</td>
+                <td className="p-3">{w.hit ? <span className="text-emerald-700">Target hit</span> : <span>Missed (share of {naira(Number(w.revenue_kobo))})</span>}</td>
                 <td className="p-3 text-right">{naira(Number(w.gross_kobo))}</td><td className="p-3 text-right">{Number(w.referral_share_kobo) > 0 ? `−${naira(Number(w.referral_share_kobo))}` : "–"}</td>
                 <td className="p-3 text-right font-semibold">{naira(Number(w.net_kobo))}</td>
               </tr>))}</tbody>

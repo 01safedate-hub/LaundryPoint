@@ -3184,6 +3184,10 @@ export type Database = {
       admin_ia_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_ia_mark_paid: { Args: { _user: string; _period: string; _reference: string; _cancel?: boolean }; Returns: Json }
       xa_me: { Args: Record<PropertyKey, never>; Returns: Json }
+      xa_media: { Args: Record<PropertyKey, never>; Returns: Json }
+      xa_set_photo: { Args: { _path: string }; Returns: Json }
+      admin_xa_media: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_xa_set_poster: { Args: { _agent: string; _path: string }; Returns: Json }
       xa_clients: { Args: Record<PropertyKey, never>; Returns: Json }
       xa_draft_save: { Args: { _draft: string | null; _customer: string; _items: Json; _note: string }; Returns: Json }
       xa_draft_submit: { Args: { _draft: string }; Returns: Json }

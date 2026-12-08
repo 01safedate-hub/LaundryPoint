@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { closePickup, markHubVisit, markPayout, receiveDraft, reviewAgent } from "@/app/admin/external-agents/actions";
+import { closePickup, markHubVisit, markPayout, receiveDraft, reviewAgent, savePoster } from "@/app/admin/external-agents/actions";
+import { createClient } from "@/lib/supabase/client";
 
 type R = { ok: boolean; message: string };
 const Msg = ({ m }: { m: R | null }) => m ? <p role={m.ok ? "status" : "alert"} className={`text-sm ${m.ok ? "text-emerald-700" : "text-red-700"}`}>{m.message}</p> : null;
@@ -74,6 +75,32 @@ export function PickupButtons({ id }: { id: string }) {
     <div className="flex flex-wrap items-center gap-2">
       <button type="button" className="btn-secondary !px-3 !py-1.5" disabled={busy} onClick={() => void run(() => closePickup(id, false))}>Picked up</button>
       <button type="button" className="text-sm text-red-700 underline" disabled={busy} onClick={() => { if (window.confirm("Cancel this pickup request?")) void run(() => closePickup(id, true)); }}>Cancel</button>
+      <Msg m={msg} />
+    </div>
+  );
+}
+
+/** Admin uploads the finished poster (image or PDF) for a partner to download and print. */
+export function PosterUpload({ agentId, hasPoster }: { agentId: string; hasPoster: boolean }) {
+  const { busy, msg, run } = useRun();
+  async function onFile(f: File | undefined) {
+    if (!f) return;
+    await run(async () => {
+      const ext = f.type === "application/pdf" ? "pdf" : f.type === "image/png" ? "png" : f.type === "image/webp" ? "webp" : f.type === "image/jpeg" ? "jpg" : "";
+      if (!ext) return { ok: false, message: "Use a JPG, PNG, WebP or PDF file." };
+      if (f.size > 8 * 1024 * 1024) return { ok: false, message: "The file is too big (8 MB at most)." };
+      const path = `${agentId}/poster-${crypto.randomUUID()}.${ext}`;
+      const { error } = await createClient().storage.from("agent-media").upload(path, f, { contentType: f.type, upsert: false });
+      if (error) return { ok: false, message: "Upload failed. Check your connection and try again." };
+      return savePoster(agentId, path);
+    });
+  }
+  return (
+    <div className="space-y-1">
+      <label className={`btn-secondary inline-flex cursor-pointer !px-3 !py-1.5 ${busy ? "pointer-events-none opacity-60" : ""}`}>
+        {busy ? "Uploading…" : hasPoster ? "Replace poster" : "Upload poster"}
+        <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" disabled={busy} onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
+      </label>
       <Msg m={msg} />
     </div>
   );

@@ -9,7 +9,7 @@ import { CustomerNavBell } from "@/components/notifications/CustomerNavBell";
 import { Bell } from "@/components/notifications/Bell";
 import {
   Banknote, BarChart3, BookOpen, ClipboardList, Coins, FileClock, Gauge, Home, Landmark, LayoutDashboard, ListChecks, Menu, MessageCircle, PiggyBank,
-  Receipt, Settings, SlidersHorizontal, WashingMachine, Shield, Tags, Target, UserCog, Users, Wallet, X, MailPlus, PackageCheck, Send, Truck, Workflow, type LucideIcon,
+  Receipt, Settings, ImageIcon, HelpCircle, SlidersHorizontal, WashingMachine, Shield, Tags, Target, UserCog, Users, Wallet, X, MailPlus, PackageCheck, Send, Truck, Workflow, type LucideIcon,
 } from "lucide-react";
 import { NavEditor } from "./NavEditor";
 import { applyLayout, cleanLayout, emptyLayout, type NavLayout } from "@/lib/nav-layout";
@@ -19,7 +19,7 @@ const ICONS: Record<string, LucideIcon> = {
   home: Home, overview: LayoutDashboard, money: Banknote, expenses: Receipt, costs: PiggyBank, staff: Users, settings: Settings,
   weekly: Target, points: Landmark, categories: Tags, prices: ListChecks, customers: UserCog, audit: FileClock, waitlist: MailPlus,
   jobs: Truck, dispatch: Send, receiving: PackageCheck, hub: WashingMachine, orders: Workflow, count: Coins, spending: Wallet, record: ClipboardList, admin: Shield, pay: Gauge, reports: BarChart3, support: MessageCircle,
-  guide: BookOpen,
+  guide: BookOpen, image: ImageIcon, help: HelpCircle,
 };
 
 export type NavItem = { href: string; label: string; icon: keyof typeof ICONS | string; exact?: boolean };

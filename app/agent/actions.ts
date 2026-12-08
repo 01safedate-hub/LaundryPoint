@@ -107,3 +107,12 @@ export async function requestWithdrawal(): Promise<R> {
   refresh();
   return { ok: true, message: "Withdrawal requested. We will pay you and email you." };
 }
+
+export async function savePhoto(path: string): Promise<R> {
+  const { supabase, user } = await signedIn();
+  if (!user) return { ok: false, message: agentError("auth_required") };
+  const { error } = await supabase.rpc("xa_set_photo", { _path: path });
+  if (error) return { ok: false, message: error.message.includes("bad_file") ? "The photo did not upload properly. Please try again." : agentError(error.message) };
+  revalidatePath("/agent"); revalidatePath("/agent/poster");
+  return { ok: true, message: "Photo saved. We will make your poster and email you when it is ready." };
+}

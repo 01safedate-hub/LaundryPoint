@@ -22,7 +22,7 @@ export function TargetForm({ current, next, min, max, step }: { current: number;
   const opts: number[] = []; for (let u = min; u <= max; u += step) opts.push(u);
   return (
     <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); void run(() => setNextTarget(v)); }}>
-      <div><label htmlFor="nt" className={labelCls}>Target from next Monday</label>
+      <div><label htmlFor="nt" className={labelCls}>Any target for next round</label>
         <select id="nt" value={v} onChange={(e) => setV(Number(e.target.value))} className={inputCls}>{opts.map((u) => <option key={u} value={u}>{u.toLocaleString("en-NG")} clothes</option>)}</select></div>
       <button className="btn-secondary" disabled={busy || v === (next ?? current)}>Save</button>
       <div className="w-full"><Msg m={msg} /></div>
@@ -177,5 +177,35 @@ export function PickupForm({ pieces, min, address }: { pieces: number; min: numb
       <div><label htmlFor="pnote" className={labelCls}>Note (optional)</label><input id="pnote" value={n} onChange={(e) => setN(e.target.value)} maxLength={300} className={inputCls} placeholder="Best time, landmark" /></div>
       <div className="flex flex-wrap items-center gap-3"><button className="btn-primary" disabled={busy || pieces < min}>Ask for a pickup</button><Msg m={msg} /></div>
     </form>
+  );
+}
+
+/** One tap to pick a bigger (or smaller) target for the next round. Shows exactly what each target pays. */
+export function UpgradeTarget({ tiers, current, next, mode, missPct }: { tiers: { units: number; kobo: number }[]; current: number; next: number | null; mode: string; missPct: number }) {
+  const { busy, msg, run } = useRun();
+  const chosen = next ?? current;
+  return (
+    <div className="space-y-3">
+      <ul className="divide-y divide-line rounded-lg border border-line">
+        {tiers.map((t) => {
+          const isNow = t.units === current; const isNext = next !== null && t.units === next;
+          return (
+            <li key={t.units} className={`flex flex-wrap items-center justify-between gap-2 p-3 text-sm ${t.units === chosen ? "bg-brand-tint" : ""}`}>
+              <span><strong>{t.units.toLocaleString("en-NG")} clothes</strong> → earn <strong>{naira(t.kobo)}</strong>
+                {isNow && <span className="ml-2 rounded-full bg-ink px-2 py-0.5 text-xs text-white">This round</span>}
+                {isNext && <span className="ml-2 rounded-full bg-emerald-600 px-2 py-0.5 text-xs text-white">Next round</span>}</span>
+              {t.units !== chosen && (
+                <button type="button" className={t.units > current ? "btn-primary !px-3 !py-1.5" : "btn-secondary !px-3 !py-1.5"} disabled={busy}
+                  onClick={() => { if (window.confirm(`Change your target to ${t.units} clothes from next round? If you miss it you earn only ${missPct}% of what your clients paid.`)) void run(() => setNextTarget(t.units)); }}>
+                  {t.units > current ? "Upgrade" : "Lower"}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-xs text-ink-mute">{mode === "dropoff" ? "Amounts are for drop-off." : "Amounts are for pickup."} A change starts next round (Monday). Want another number? Use the box below.</p>
+      <Msg m={msg} />
+    </div>
   );
 }

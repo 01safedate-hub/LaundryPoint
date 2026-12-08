@@ -48,3 +48,11 @@ export async function closePickup(pickupId: string, cancel: boolean): Promise<R>
   refresh();
   return { ok: true, message: cancel ? "Pickup cancelled." : "Pickup marked done." };
 }
+
+export async function savePoster(agentId: string, path: string): Promise<R> {
+  const { supabase } = await requireRole([...ADMIN]);
+  const { error } = await supabase.rpc("admin_xa_set_poster", { _agent: agentId, _path: path });
+  if (error) return { ok: false, message: error.message.includes("bad_file") ? "The poster did not upload properly. Please try again." : agentError(error.message) };
+  refresh();
+  return { ok: true, message: "Poster saved. The partner has been emailed to download it." };
+}

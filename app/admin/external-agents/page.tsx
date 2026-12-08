@@ -1,7 +1,7 @@
 import { requireRole } from "@/lib/roles";
 import { naira } from "@/lib/format";
 import { longDate } from "@/lib/money";
-import { PayoutControls, ReviewControls } from "@/components/agent/AgentAdminTools";
+import { PayoutControls, PosterUpload, ReviewControls } from "@/components/agent/AgentAdminTools";
 
 export const metadata = { title: "External agents" };
 export const dynamic = "force-dynamic";
@@ -18,6 +18,11 @@ export default async function ExternalAgentsPage() {
   const { supabase } = await requireRole(["super_admin", "admin"]);
   const { data, error } = await supabase.rpc("admin_xa_overview");
   const o = data as unknown as Overview | null;
+  const { data: mediaRaw } = await supabase.rpc("admin_xa_media");
+  const media = (mediaRaw ?? {}) as Record<string, { photo_path: string | null; poster_path: string | null; photo_at: string | null; poster_at: string | null }>;
+  const mediaPaths = Object.values(media).flatMap((m) => [m.photo_path, m.poster_path]).filter(Boolean) as string[];
+  const { data: signed } = mediaPaths.length ? await supabase.storage.from("agent-media").createSignedUrls(mediaPaths, 3600) : { data: [] };
+  const signedUrl = (p: string | null | undefined) => (p ? signed?.find((s) => s.path === p)?.signedUrl ?? null : null);
   if (error || !o) return <p role="alert" className="card p-4 text-sm text-red-700">Could not load external agents. Please refresh.</p>;
   const pending = o.agents.filter((a) => a.status === "pending");
   const active = o.agents.filter((a) => a.status !== "pending");
@@ -45,6 +50,16 @@ export default async function ExternalAgentsPage() {
             </div>
           )}
         </div>
+        {a.status === "approved" && (() => {
+          const m = media[a.id]; const photo = signedUrl(m?.photo_path); const poster = signedUrl(m?.poster_path);
+          return (
+            <div className="flex flex-wrap items-center gap-3 rounded-md bg-canvas p-3">
+              {photo ? <a href={photo} target="_blank" rel="noopener noreferrer" download><img src={photo} alt={`${a.name ?? "Partner"} photo`} className="h-14 w-14 rounded-md object-cover" /></a> : <span className="text-xs text-ink-mute">No photo yet</span>}
+              <span className="text-xs text-ink-soft">{photo ? "Tap the photo to download it for the poster." : "They have not uploaded a photo yet."}{poster ? <> · <a href={poster} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-dark underline">current poster</a></> : ""}</span>
+              {o.can_admin && <PosterUpload agentId={a.id} hasPoster={!!poster} />}
+            </div>
+          );
+        })()}
         <ReviewControls id={a.id} status={a.status} mode={a.mode} hubVisited={!!a.hub_visited_at} canAdmin={o.can_admin} />
       </li>
     );
