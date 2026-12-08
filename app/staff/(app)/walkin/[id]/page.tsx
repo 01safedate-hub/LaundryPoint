@@ -12,6 +12,7 @@ import { AutoRefresh } from "@/components/orders/AutoRefresh";
 import { lineKey } from "@/lib/services";
 import { prepaidReturnCovers } from "@/lib/online-orders";
 import { AddEmail, DeskPayLater, PayLaterPanel } from "@/components/ops/QuickOrder";
+import { ClientAgentPanel } from "@/components/staff/BroughtBy";
 import { payLaterFor } from "@/lib/pay-later";
 
 export const metadata = { title: "Walk-in order" };
@@ -81,6 +82,7 @@ export default async function WalkinOrder({ params }: { params: Promise<{ id: st
 
       {owed && <PayLaterPanel orderId={id} amountKobo={owed.row.amount_kobo} reason={owed.row.reason} claim={owed.row.claim} takenBy={owed.row.taken_by} since={owed.row.since} points={owed.points} defaultPoint={owed.defaultPoint} canConfirm={roles.some((r) => ["cashier", "secretary", "admin", "super_admin"].includes(r))} />}
       {cust?.is_walk_in && (quick || unpaid) && o.status !== "cancelled" && <AddEmail customerId={o.customer_id} orderId={id} />}
+      <div className="print:hidden"><ClientAgentPanel customerId={o.customer_id} canChange={roles.includes("super_admin")} /></div>
 
       {o.status === "agent_arrived" && (
         <section className="space-y-3 print:hidden">

@@ -7,6 +7,8 @@ import { inputCls, labelCls } from "@/components/admin/ui";
 import { naira } from "@/lib/format";
 import { instantRateText } from "@/lib/services";
 import { useEnabledPaymentProviders } from "@/components/orders/useEnabledPaymentProviders";
+import { BroughtByPicker, useAgents } from "@/components/staff/BroughtBy";
+import { setClientAgent } from "@/app/staff/(app)/client-agent-actions";
 
 type Found = { id: string; name: string; phone: string | null; is_walk_in: boolean; orders: number; plan?: string | null };
 
@@ -20,6 +22,8 @@ export function WalkinStart() {
   const [email, setEmail] = useState("");
   const [whatsappOptIn, setWhatsappOptIn] = useState(false);
   const [notes, setNotes] = useState("");
+  const [broughtBy, setBroughtBy] = useState("");
+  const agents = useAgents();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
@@ -38,9 +42,13 @@ export function WalkinStart() {
     setBusy(false); setErr(r.message);
   }
   async function addAndBegin(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setErr(null);
+    e.preventDefault();
+    if (!broughtBy) return setErr("Choose who brought this client, or that they came by themselves.");
+    setBusy(true); setErr(null);
     const c = await addWalkinCustomer(name, phone, email, whatsappOptIn);
     if (!c.ok || !c.id) { setBusy(false); return setErr(c.message); }
+    const a = await setClientAgent(c.id, broughtBy);
+    if (!a.ok && !a.message.includes("already recorded")) { setBusy(false); return setErr(`The customer was added, but the agent was not saved: ${a.message} Search for them and try again.`); }
     await begin(c.id);
   }
   return (
@@ -74,8 +82,9 @@ export function WalkinStart() {
             <div><label htmlFor="ap" className={labelCls}>Phone number</label><input id="ap" value={phone} onChange={(e) => setPhone(e.target.value)} required inputMode="tel" className={inputCls} /></div>
             <div className="sm:col-span-2"><label htmlFor="ae" className={labelCls}>Email (so they can track their orders)</label><input id="ae" type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={120} className={inputCls} placeholder="name@example.com" autoComplete="off" /></div>
             <div className="sm:col-span-2"><label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={whatsappOptIn} onChange={(e) => setWhatsappOptIn(e.target.checked)} className="mt-1" /><span>Customer agrees to receive WhatsApp order updates from LaundryPoint (optional).</span></label></div>
+            <div className="sm:col-span-2"><BroughtByPicker id="wbb" value={broughtBy} onChange={setBroughtBy} agents={agents} /></div>
           </div>
-          <button className="btn-primary" disabled={busy}>{busy ? "Starting" : "Add customer and start order"}</button>
+          <button className="btn-primary" disabled={busy || !broughtBy}>{busy ? "Starting" : "Add customer and start order"}</button>
         </form>
       )}
     </div>

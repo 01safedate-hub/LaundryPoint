@@ -49,6 +49,8 @@ export async function startQuickOrder(input: {
   if (c.error) return { ok: false, message: await fnError(c.error) };
   const customerId = (c.data as { id?: string } | null)?.id;
   if (!customerId) return { ok: false, message: "Something went wrong. Please try again." };
+  // A client the agent has just created is recorded as theirs (the agent brought them). Existing clients are never claimed.
+  if ((c.data as { existing?: boolean } | null)?.existing === false) await supabase.rpc("agent_claim_new_client", { _customer: customerId });
   const { data, error } = await supabase.rpc("agent_quick_order_start", {
     _customer: customerId, _lat: input.lat, _lng: input.lng, _accuracy: Math.round(input.accuracy),
     _address: address, _notes: input.notes.trim().slice(0, 500),

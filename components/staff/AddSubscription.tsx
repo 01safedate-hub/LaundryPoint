@@ -6,6 +6,8 @@ import { addCustomerToPlan, searchSubCustomers, type AddResult, type SubCustomer
 import { addWalkinCustomer, startPlanDropoff } from "@/app/staff/(app)/ops-actions";
 import { inputCls, labelCls } from "@/components/admin/ui";
 import { naira } from "@/lib/format";
+import { BroughtByPicker, useAgents } from "@/components/staff/BroughtBy";
+import { setClientAgent } from "@/app/staff/(app)/client-agent-actions";
 import { longDate } from "@/lib/money";
 
 export type PlanOption = {
@@ -33,6 +35,8 @@ export function AddSubscription({ plans, points, canDesk }: { plans: PlanOption[
   const [customer, setCustomer] = useState<SubCustomer | null>(null);
   const [adding, setAdding] = useState(false);
   const [nc, setNc] = useState({ name: "", phone: "", email: "", wa: false });
+  const [broughtBy, setBroughtBy] = useState("");
+  const agents = useAgents();
   const [planSlug, setPlanSlug] = useState(plans[0]?.slug ?? "");
   const [period, setPeriod] = useState<Period>("monthly");
   const [mode, setMode] = useState<"cash" | "transfer" | "pos">("cash");
@@ -60,10 +64,14 @@ export function AddSubscription({ plans, points, canDesk }: { plans: PlanOption[
     if (r.rows.length === 0 && /\d{4,}/.test(q)) setNc((v) => ({ ...v, phone: q.replace(/[^\d+]/g, "") }));
   }
   async function addNew(e: React.FormEvent) {
-    e.preventDefault(); setErr(null); setBusy(true);
+    e.preventDefault(); setErr(null);
+    if (!broughtBy) return setErr("Choose who brought this client, or that they came by themselves.");
+    setBusy(true);
     const c = await addWalkinCustomer(nc.name, nc.phone, nc.email, nc.wa);
+    if (!c.ok || !c.id) { setBusy(false); return setErr(c.message); }
+    const a = await setClientAgent(c.id, broughtBy);
     setBusy(false);
-    if (!c.ok || !c.id) return setErr(c.message);
+    if (!a.ok && !a.message.includes("already recorded")) return setErr(`The customer was added, but the agent was not saved: ${a.message} Search for them and try again.`);
     setCustomer({ id: c.id, name: nc.name.trim(), phone: nc.phone.trim(), email: nc.email.trim() || null, walk_in: !nc.email.trim(), active_plan: null, plan_ends: null });
     setAdding(false);
   }
@@ -157,8 +165,9 @@ export function AddSubscription({ plans, points, canDesk }: { plans: PlanOption[
                   <div><label htmlFor="np" className={labelCls}>Phone number</label><input id="np" value={nc.phone} onChange={(e) => setNc({ ...nc, phone: e.target.value })} required inputMode="tel" className={inputCls} /></div>
                   <div className="sm:col-span-2"><label htmlFor="ne" className={labelCls}>Email</label><input id="ne" type="email" value={nc.email} onChange={(e) => setNc({ ...nc, email: e.target.value })} maxLength={120} className={inputCls} placeholder="name@example.com" autoComplete="off" /></div>
                   <div className="sm:col-span-2"><label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={nc.wa} onChange={(e) => setNc({ ...nc, wa: e.target.checked })} className="mt-1" /><span>Customer agrees to receive WhatsApp updates from LaundryPoint (optional).</span></label></div>
+                  <div className="sm:col-span-2"><BroughtByPicker id="sbb" value={broughtBy} onChange={setBroughtBy} agents={agents} /></div>
                 </div>
-                <button className="btn-primary" disabled={busy}>{busy ? "Adding" : "Add customer"}</button>
+                <button className="btn-primary" disabled={busy || !broughtBy}>{busy ? "Adding" : "Add customer"}</button>
               </form>
             )}
           </>

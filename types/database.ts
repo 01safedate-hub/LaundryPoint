@@ -3132,6 +3132,10 @@ export type Database = {
       staff_add_subscription: { Args: { _customer: string; _plan_slug: string; _billing_period: string; _mode: string; _money_point: string; _note: string; _school_name?: string }; Returns: Json }
       staff_find_customers: { Args: { _q: string }; Returns: Json }
       admin_set_promo: { Args: { _active: boolean }; Returns: Json }
+      desk_agent_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      client_agent: { Args: { _customer: string }; Returns: Json }
+      desk_set_client_agent: { Args: { _customer: string; _agent: string | null; _none: boolean; _note: string | null }; Returns: Json }
+      agent_claim_new_client: { Args: { _customer: string }; Returns: boolean }
       admin_set_item_prices: { Args: { _item: string; _normal_kobo: number; _promo_kobo: number | null; _units: number }; Returns: Json }
       set_team_weekly_target: { Args: { _week_start: string; _units: number; _pool_kobo: number }; Returns: Json }
       my_commission_wallet: { Args: Record<PropertyKey, never>; Returns: Json }

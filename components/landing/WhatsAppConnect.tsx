@@ -20,7 +20,7 @@ export function WhatsAppConnect({ href }: { href: string }) {
     <>
       <button type="button" className="btn-primary" aria-haspopup="dialog" onClick={() => ref.current?.showModal()}>
         <MessageCircle className="h-4 w-4" aria-hidden />
-        Connect to our AI on WhatsApp
+        Reach us now
       </button>
 
       <dialog
