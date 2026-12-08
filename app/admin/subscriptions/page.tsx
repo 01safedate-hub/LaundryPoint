@@ -42,7 +42,7 @@ export default async function AdminSubscriptionsPage({ searchParams }: { searchP
   const money = (value: number) => naira(Number(value ?? 0));
 
   return <div className="space-y-6">
-    <div><h1 className="text-2xl font-bold tracking-tight">Subscriptions</h1><p className="mt-1 text-sm text-ink-soft">Subscriber status, plan allowance, billing period and pickup history.</p></div>
+    <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="text-2xl font-bold tracking-tight">Subscriptions</h1><p className="mt-1 text-sm text-ink-soft">Subscriber status, plan allowance, billing period and pickup history.</p></div><Link href="/staff/subscribe" className="btn-primary">Add a customer to a plan</Link></div>
     <nav aria-label="Filter subscriptions" className="flex flex-wrap gap-2">{filters.map(([value, label]) => <Link key={value} href={value ? `/admin/subscriptions?status=${value}` : "/admin/subscriptions"} className={`rounded-full border px-3 py-1.5 text-sm capitalize ${(status ?? "") === value ? "border-brand bg-brand-tint text-brand-dark" : "border-line"}`}>{label}</Link>)}</nav>
     {error ? <p className="card p-4 text-sm text-red-700">Could not load subscriptions. Please refresh or check the database permissions.</p> : rows.length === 0 ? <p className="card p-5 text-sm text-ink-soft">No subscriptions found for this filter.</p> : <div className="space-y-3">
       {rows.map((row) => {
