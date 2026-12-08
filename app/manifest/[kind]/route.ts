@@ -11,6 +11,8 @@ const KINDS: Record<string, Kind> = {
     shortcuts: [{ name: "Dispatch", url: "/staff/dispatch" }, { name: "Receiving", url: "/staff/receiving" }, { name: "Record expense", url: "/staff/expenses" }] },
   cashier: { name: "LaundryPoint Cashier", short_name: "Cashier", description: "Count money and see your pay progress.", id: "/pwa/cashier", start_url: "/staff/count", scope: "/staff/", theme_color: "#0f172a",
     shortcuts: [{ name: "Count money", url: "/staff/count" }, { name: "Home", url: "/staff" }] },
+  partner: { name: "LaundryPoint Partner", short_name: "LP Partner", description: "Your clients, orders, weekly target and pay.", id: "/pwa/partner", start_url: "/agent", scope: "/", theme_color: "#ea580c",
+    shortcuts: [{ name: "My page", url: "/agent" }, { name: "Order lists", url: "/agent/orders" }, { name: "My clients", url: "/agent/clients" }] },
   admin: { name: "LaundryPoint Admin", short_name: "Admin", description: "Run the business: money, staff, orders and settings.", id: "/pwa/admin", start_url: "/admin", scope: "/admin/", theme_color: "#0f172a",
     shortcuts: [{ name: "Overview", url: "/admin" }, { name: "Orders", url: "/admin/orders" }, { name: "Daily money", url: "/admin/money" }] },
 };

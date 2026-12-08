@@ -36,6 +36,7 @@ export default async function AgentSignupPage({ searchParams }: { searchParams: 
           </p>
           {t150 && <p className="text-lg font-semibold">Bring 150 clothes in a week and earn {naira(t150.dropoff_kobo)} (drop-off) or {naira(t150.pickup_kobo)} (we pick up).</p>}
           <p className="text-sm text-ink-soft">150 clothes sounds like a lot, but it is just 10 people giving you 15 clothes each.</p>
+          {!user && <p className="text-sm">Already a partner? <Link href="/login?next=/agent" className="font-semibold text-brand-dark hover:underline">Sign in</Link></p>}
         </header>
 
         <section className="card p-6" aria-labelledby="pay">
