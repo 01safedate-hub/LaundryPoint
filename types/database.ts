@@ -3187,6 +3187,11 @@ export type Database = {
       admin_ia_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_ia_mark_paid: { Args: { _user: string; _period: string; _reference: string; _cancel?: boolean }; Returns: Json }
       xa_me: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_clothes_washed_range: { Args: { _from: string; _to: string }; Returns: Json }
+      staff_add_subscription_unpaid: { Args: { _customer: string; _plan_slug: string; _billing_period: string; _note: string; _school_name?: string }; Returns: Json }
+      staff_pay_pending_subscription: { Args: { _subscription: string; _mode: string; _money_point: string; _note: string }; Returns: Json }
+      staff_pending_subscriptions: { Args: Record<PropertyKey, never>; Returns: Json }
+      staff_cancel_pending_subscription: { Args: { _subscription: string; _reason: string }; Returns: Json }
       desk_record_short_payment: { Args: { _order: string; _paid_kobo: number; _mode: string; _money_point: string; _reason: string; _note: string; _ref_note?: string | null }; Returns: Json }
       admin_short_payments: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_review_short_payment: { Args: { _id: number; _note: string }; Returns: Json }

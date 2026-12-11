@@ -66,3 +66,39 @@ export async function addCustomerToPlan(input: {
     ends_on: String(r.ends_on ?? ""), amount_kobo: Number(r.amount_kobo ?? 0), reference: String(r.reference ?? ""), customer_email: (r.customer_email as string | null) ?? null,
   };
 }
+
+// Pay later: the customer is added to a plan before paying. Nothing switches on until the money is recorded.
+export async function addCustomerToPlanUnpaid(input: { customerId: string; planSlug: string; period: string; note: string; school: string }): Promise<AddResult> {
+  const { supabase } = await requireRole([...MONEY]);
+  if (!/^[0-9a-f-]{36}$/i.test(input.customerId)) return { ok: false, message: "Choose a customer first." };
+  if (!["monthly", "three_month", "six_month", "yearly"].includes(input.period)) return { ok: false, message: "Choose how long the customer is paying for." };
+  const { data, error } = await supabase.rpc("staff_add_subscription_unpaid", {
+    _customer: input.customerId, _plan_slug: input.planSlug, _billing_period: input.period, _note: input.note.trim().slice(0, 200), _school_name: input.school.trim().slice(0, 120) || undefined,
+  });
+  if (error) return { ok: false, message: error.message.includes("already_subscribed") ? "This customer already has an active plan. To book their next term they must pay now." : explain(error.message) };
+  revalidatePath("/staff/subscribe");
+  const r = (data ?? {}) as Record<string, unknown>;
+  return { ok: true, message: "", plan_name: String(r.plan_name ?? ""), amount_kobo: Number(r.amount_kobo ?? 0), customer_email: (r.customer_email as string | null) ?? null };
+}
+
+export type PendingSub = { id: string; customer: string | null; phone: string | null; plan: string; billing_period: string; amount_kobo: number; created_at: string; by_desk: boolean };
+
+export async function payPendingSubscription(subId: string, mode: string, moneyPoint: string, note: string): Promise<AddResult> {
+  const { supabase } = await requireRole([...MONEY]);
+  if (!/^[0-9a-f-]{36}$/i.test(subId) || !/^[0-9a-f-]{36}$/i.test(moneyPoint)) return { ok: false, message: "Choose where the money went." };
+  if (!["cash", "transfer", "pos"].includes(mode)) return { ok: false, message: "Choose cash, bank transfer or POS." };
+  const { data, error } = await supabase.rpc("staff_pay_pending_subscription", { _subscription: subId, _mode: mode, _money_point: moneyPoint, _note: note.trim().slice(0, 200) });
+  if (error) return { ok: false, message: error.message.includes("wrong_state") ? "This plan is no longer waiting for payment. Refresh the page." : explain(error.message) };
+  revalidatePath("/staff/subscribe");
+  revalidatePath("/admin/subscriptions");
+  const r = (data ?? {}) as Record<string, unknown>;
+  return { ok: true, message: `Paid. ${String(r.plan_name)} is active from ${String(r.starts_on)} to ${String(r.ends_on)}. Reference: ${String(r.reference)}`, plan_name: String(r.plan_name ?? "") };
+}
+
+export async function cancelPendingSubscription(subId: string, reason: string): Promise<{ ok: boolean; message: string }> {
+  const { supabase } = await requireRole([...MONEY]);
+  const { error } = await supabase.rpc("staff_cancel_pending_subscription", { _subscription: subId, _reason: reason.trim().slice(0, 200) });
+  if (error) return { ok: false, message: error.message.includes("note_required") ? "Write why you are cancelling it." : error.message.includes("wrong_state") ? "Already paid or cancelled. Refresh the page." : explain(error.message) };
+  revalidatePath("/staff/subscribe");
+  return { ok: true, message: "Cancelled." };
+}

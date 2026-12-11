@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { addCustomerToPlan, searchSubCustomers, type AddResult, type SubCustomer } from "@/app/staff/(app)/subscribe-actions";
+import { addCustomerToPlan, addCustomerToPlanUnpaid, searchSubCustomers, type AddResult, type SubCustomer } from "@/app/staff/(app)/subscribe-actions";
 import { addWalkinCustomer, startPlanDropoff } from "@/app/staff/(app)/ops-actions";
 import { inputCls, labelCls } from "@/components/admin/ui";
 import { naira } from "@/lib/format";
@@ -45,6 +45,8 @@ export function AddSubscription({ plans, points, canDesk }: { plans: PlanOption[
   const [school, setSchool] = useState("");
   const [idSeen, setIdSeen] = useState(false);
   const [paid, setPaid] = useState(false);
+  const [payLater, setPayLater] = useState(false);
+  const [toldCustomer, setToldCustomer] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<AddResult | null>(null);
@@ -78,6 +80,18 @@ export function AddSubscription({ plans, points, canDesk }: { plans: PlanOption[
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!customer || !plan || !term) return;
+    if (payLater) {
+      if (!toldCustomer) return setErr("Tick the box to confirm you told the customer the plan starts only after they pay.");
+      if (plan.requires_student_id && !idSeen) return setErr("Tick the box to confirm you have seen a valid student ID.");
+      if (!window.confirm(`Add ${customer.name} to ${plan.name} as NOT PAID YET?\n\nThey owe ${naira(term.kobo)}. The plan stays off until the payment is recorded.`)) return;
+      setBusy(true); setErr(null);
+      const u = await addCustomerToPlanUnpaid({ customerId: customer.id, planSlug, period, note, school });
+      setBusy(false);
+      if (!u.ok) return setErr(u.message);
+      setDone({ ...u, kind: undefined, reference: "UNPAID" });
+      router.refresh();
+      return;
+    }
     if (!paid) return setErr("Tick the box to confirm the customer has paid in full.");
     if (plan.requires_student_id && !idSeen) return setErr("Tick the box to confirm you have seen a valid student ID.");
     if (!window.confirm(`Add ${customer.name} to ${plan.name} for ${PERIODS.find((x) => x.key === period)!.label}?\n\nYou are confirming you have received ${naira(term.kobo)} by ${mode === "pos" ? "POS" : mode}.`)) return;
@@ -96,7 +110,18 @@ export function AddSubscription({ plans, points, canDesk }: { plans: PlanOption[
   }
   function reset() {
     setQ(""); setRows(null); setCustomer(null); setAdding(false); setNc({ name: "", phone: "", email: "", wa: false });
-    setNote(""); setSchool(""); setIdSeen(false); setPaid(false); setErr(null); setDone(null);
+    setNote(""); setSchool(""); setIdSeen(false); setPaid(false); setPayLater(false); setToldCustomer(false); setErr(null); setDone(null);
+  }
+
+  if (done && customer && done.reference === "UNPAID") {
+    return (
+      <div className="card space-y-4 border-amber-300 p-5" role="status">
+        <h2 className="text-lg font-semibold text-amber-900">{customer.name} is added to {done.plan_name}, waiting for payment</h2>
+        <p className="text-sm">They owe <strong>{naira(done.amount_kobo ?? 0)}</strong>. The plan is <strong>not active</strong> yet: no pickups or plan benefits until the payment is recorded. When they pay, find them under &quot;Waiting for payment&quot; below and press &quot;Record payment&quot;. The plan then starts that day.</p>
+        <p className="text-sm text-ink-soft">{done.customer_email ? <>We have emailed {done.customer_email} how to pay (in the app, or by transfer and a call).</> : <>This customer has no email address. Tell them the amount and how to pay now.</>}</p>
+        <button type="button" className="btn-secondary" onClick={reset}>Add another customer</button>
+      </div>
+    );
   }
 
   if (done && customer) {
@@ -204,7 +229,19 @@ export function AddSubscription({ plans, points, canDesk }: { plans: PlanOption[
         <fieldset className="card space-y-4 p-5" disabled={!customer}>
           <legend className="sr-only">Payment</legend>
           <h2 className="text-lg font-semibold">3. Payment {term && <span className="font-bold">· {naira(term.kobo)}</span>}</h2>
-          <p className="text-sm text-amber-900">The customer must pay in full before you add them. Plans are never added on credit or for free.</p>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Has the customer paid?">
+            <button type="button" role="radio" aria-checked={!payLater} onClick={() => setPayLater(false)} className={`rounded-md border px-4 py-2 text-sm ${!payLater ? "border-brand bg-brand-tint font-semibold text-brand-dark" : "border-line"}`}>Paid now</button>
+            <button type="button" role="radio" aria-checked={payLater} onClick={() => setPayLater(true)} className={`rounded-md border px-4 py-2 text-sm ${payLater ? "border-amber-500 bg-amber-50 font-semibold text-amber-900" : "border-line"}`}>Not paid yet (pay later)</button>
+          </div>
+          {payLater ? (
+            <div className="space-y-3 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm">
+              <p className="text-amber-950">The customer is added to the plan but it stays <strong>off</strong> until they pay {term ? naira(term.kobo) : "the full amount"}. They get an email with how to pay (in the app, or transfer and call us) and reminders after 2 and 5 days.</p>
+              <div><label htmlFor="pln" className={labelCls}>Note (optional, e.g. when they promised to pay)</label><input id="pln" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} className={inputCls} /></div>
+              <label className="flex items-start gap-2 font-medium"><input type="checkbox" checked={toldCustomer} onChange={(e) => setToldCustomer(e.target.checked)} className="mt-1" /><span>I told the customer the plan starts only after they pay, and their clothes today are not on the plan until then.</span></label>
+              <button className="btn-primary" disabled={busy || !customer || !toldCustomer}>{busy ? "Adding" : "Add as not paid yet"}</button>
+            </div>
+          ) : (<>
+          <p className="text-sm text-amber-900">Take the full payment first, then add the plan.</p>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="How they paid">
             {(["cash", "transfer", "pos"] as const).map((m) => <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={`rounded-md border px-4 py-2 text-sm ${mode === m ? "border-brand bg-brand-tint font-semibold text-brand-dark" : "border-line"}`}>{m === "cash" ? "Cash" : m === "transfer" ? "Bank transfer" : "POS card"}</button>)}
           </div>
@@ -215,6 +252,7 @@ export function AddSubscription({ plans, points, canDesk }: { plans: PlanOption[
             <span>I confirm the customer has paid {term ? naira(term.kobo) : "the full amount"} and the money has reached us{mode === "transfer" ? " (I checked the bank alert)" : ""}.</span>
           </label>
           <button className="btn-primary" disabled={busy || !customer || !paid}>{busy ? "Adding" : "Add to plan"}</button>
+          </>)}
         </fieldset>
       </form>
     </div>
