@@ -116,3 +116,19 @@ export async function confirmPayLater(orderId: string, mode: "cash" | "transfer"
   revalidatePath("/staff/dispatch");
   return { ok: true, message: "Payment recorded. The order can now be released or delivered." };
 }
+
+export async function cancelUnpaidOrder(orderId: string, reason: string): Promise<{ ok: boolean; message: string }> {
+  const { supabase } = await requireRole(["secretary", "admin", "super_admin"]);
+  if (reason.trim().length < 5) return { ok: false, message: "Write why you are cancelling it (at least 5 characters)." };
+  const { error } = await supabase.rpc("desk_cancel_unpaid_order", { _order: orderId, _reason: reason.trim().slice(0, 300) });
+  if (error) {
+    const m = error.message;
+    if (m.includes("already_washed")) return { ok: false, message: "These clothes are already being washed or done, so this is a real debt. Collect the money or record a short payment." };
+    if (m.includes("has_payment")) return { ok: false, message: "Money has already been recorded on this order, so it cannot be cancelled." };
+    if (m.includes("wrong_state")) return { ok: false, message: "Already cancelled. Refresh the page." };
+    if (m.includes("not_allowed")) return { ok: false, message: "Only the secretary or a manager can cancel orders." };
+    return { ok: false, message: "Something went wrong. Please try again." };
+  }
+  revalidatePath("/staff/unpaid");
+  return { ok: true, message: "Order cancelled. The manager has been told." };
+}
