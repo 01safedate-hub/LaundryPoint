@@ -3,6 +3,7 @@ import { requireRole } from "@/lib/roles";
 import { naira } from "@/lib/format";
 import { longDate } from "@/lib/money";
 import { Ring } from "@/components/staff/Ring";
+import type { IaMe } from "@/lib/inhouse";
 
 export const metadata = { title: "Staff home" };
 
@@ -17,7 +18,10 @@ type Pay = {
 export default async function StaffHome() {
   const { supabase, roles, name } = await requireRole(["super_admin", "admin", "secretary", "cashier", "delivery_agent", "commission_agent", "washer", "inspector", "cleaning_lead", "cleaner", "scheduler"]);
   const { data } = await supabase.rpc("my_pay_overview");
-  const p = data as unknown as Pay | null;
+  const { data: iaRaw } = roles.includes("delivery_agent") ? await supabase.rpc("ia_me") : { data: null };
+  const ia = iaRaw as unknown as IaMe | null;
+  // Delivery agents on monthly target pay no longer see the old salary, profit target or team bonus.
+  const p = ia ? null : (data as unknown as Pay | null);
   const { data: auth } = await supabase.auth.getUser();
   const { data: profile } = auth.user ? await supabase.from("staff_profiles").select("station_zone_id").eq("user_id", auth.user.id).maybeSingle() : { data: null };
   const { data: station } = profile?.station_zone_id ? await supabase.from("zones").select("name").eq("id", profile.station_zone_id).maybeSingle() : { data: null };
@@ -26,8 +30,30 @@ export default async function StaffHome() {
 
   const targetState = !p ? "" : !p.unlocked ? "Unlocks when the start-up costs are fully recovered." : p.month_pct == null ? "Your monthly target has not been set yet." : p.month_pct >= 100 ? "Reached. This is what you earn this month." : "Fill the ring to earn it this month.";
 
+  const iaTarget = ia ? ia.target_units ?? ia.min_target : 0;
+  const iaPct = ia ? Math.min(100, Math.round((ia.period.units / Math.max(1, iaTarget)) * 100)) : 0;
+
   return (
     <div className="space-y-8">
+      {ia && (
+        <section aria-label="My monthly target" className="relative overflow-hidden rounded-2xl bg-slate-950 p-6 text-white shadow-xl sm:p-8">
+          <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-orange-500/20 blur-3xl" />
+          <div className="relative space-y-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-cyan-300">Delivery agent · monthly target pay{station?.name ? ` · ${station.name}` : ""}</p>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Hello, {first}</h1>
+            {!ia.target_set && <p className="rounded-lg bg-amber-400/20 p-3 text-sm text-amber-100">You have not set your monthly target yet. Until you do, it is {ia.min_target} clothes. <Link href="/staff/my-target" className="font-semibold underline">Set it now</Link></p>}
+            <p className="text-sm text-slate-300">{ia.period.started ? `${longDate(ia.period.start)} to ${longDate(ia.period.end)} · ${ia.period.days_left} day${ia.period.days_left === 1 ? "" : "s"} left` : `Starts ${longDate(ia.period.start)}`}</p>
+            <p className="text-4xl font-bold tabular-nums">{ia.period.units} <span className="text-lg font-medium text-slate-400">of {iaTarget} clothes</span></p>
+            <div className="h-3 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={iaPct} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-orange-400" style={{ width: `${iaPct}%` }} /></div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-white/10 bg-white/5 p-4"><p className="text-xs uppercase tracking-widest text-orange-300">If you hit your target ({ia.pct}%)</p><p className="mt-1 text-2xl font-bold">{naira(ia.period.pay_if_hit_kobo)}</p></div>
+              <div className="rounded-xl border border-white/10 bg-white/5 p-4"><p className="text-xs uppercase tracking-widest text-slate-400">If you miss it ({ia.miss_pct}%)</p><p className="mt-1 text-2xl font-bold">{naira(ia.period.pay_if_missed_kobo)}</p></div>
+            </div>
+            <p className="text-xs text-slate-400">You are paid on what your clients pay each month (10th to the 9th). There is no basic salary or team bonus any more.</p>
+            <Link href="/staff/my-target" className="inline-block rounded-md bg-white px-4 py-2 text-sm font-semibold text-slate-950">Open my target</Link>
+          </div>
+        </section>
+      )}
       {p && (
         <section aria-label="My pay and progress" className="relative overflow-hidden rounded-2xl bg-slate-950 p-6 text-white shadow-xl sm:p-8">
           <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-indigo-500/20 blur-3xl" />

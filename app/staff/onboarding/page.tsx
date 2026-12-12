@@ -31,6 +31,9 @@ export default async function Onboarding() {
     ? await (supabase as any).rpc("my_agent_agreement_accepted")
     : { data: false };
 
+  const { data: iaMe } = roles.includes("delivery_agent") ? await supabase.rpc("ia_me") : { data: null };
+  const onTargetPay = iaMe != null;
+
   return (
     <main id="main" className="container-page max-w-3xl space-y-6 py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -42,6 +45,13 @@ export default async function Onboarding() {
         <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">The super admin asked for a change: {s.review_note}</p>
       )}
 
+      {onTargetPay ? (
+        <section aria-label="Your pay" className="card space-y-1 p-5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-mute">Your pay</p>
+          <p className="font-semibold">Monthly target pay (no basic salary)</p>
+          <p className="text-sm text-ink-soft">Hit your monthly target and you earn 35% to 40% of what your clients paid; miss it and you earn 15%. See <Link href="/staff/my-target" className="font-medium text-brand-dark underline">My monthly target</Link>.</p>
+        </section>
+      ) : (
       <section aria-label="Your pay" className="card grid gap-4 p-5 sm:grid-cols-2">
         <div><p className="text-xs font-semibold uppercase tracking-wide text-ink-mute">Basic salary</p>
           <p className="mt-1 text-2xl font-bold">{s.base_salary_kobo != null ? naira(s.base_salary_kobo) : "To be set"}</p>
@@ -50,6 +60,7 @@ export default async function Onboarding() {
           <p className="mt-1 text-2xl font-bold text-brand-dark">{s.target_salary_kobo != null ? naira(s.target_salary_kobo) : "To be set"}</p>
           <p className="mt-1 text-xs text-ink-mute">Paid instead of the basic salary in a month the profit target is met. It starts only once the start-up costs have been recovered.</p></div>
       </section>
+      )}
 
       {roles.includes("commission_agent") && !locked && <AgentAgreement initiallyAccepted={agreementAccepted === true} />}
       {roles.includes("commission_agent") && s.onboarding_status === "submitted" && <AgentHubArrival />}
