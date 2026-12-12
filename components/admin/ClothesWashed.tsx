@@ -36,19 +36,30 @@ function Bars({ series, unit }: { series: WashedPoint[]; unit: string }) {
   const max = Math.max(1, ...series.map((p) => p.pieces));
   const label = (p: WashedPoint) => (unit === "day" ? dLong(p.start) : span(p.start, p.end));
   const tick = (p: WashedPoint) => (unit === "month" ? fmt(p.start, { month: "short", year: "2-digit" }) : dShort(p.start));
-  const every = series.length > 20 ? Math.ceil(series.length / 10) : series.length > 12 ? 2 : 1;
+  const every = series.length > 20 ? Math.ceil(series.length / 8) : series.length > 12 ? 2 : 1;
+  // Numbers on top of the bars only when there is room for them; otherwise tap a bar to read it.
+  const roomy = series.length <= 14;
+  const [sel, setSel] = useState<number | null>(null);
+  const picked = sel !== null ? series[sel] : null;
   return (
     <>
-      <div className="mt-5 flex h-40 items-end gap-1" role="img" aria-label={`Pieces per ${unit}: ${series.map((p) => `${label(p)} ${p.pieces}`).join(", ")}`}>
+      {!roomy && (
+        <p className="mt-4 min-h-[1.25rem] text-sm" aria-live="polite">
+          {picked ? <><strong>{label(picked)}</strong>: {n(picked.pieces)} pieces · {n(picked.orders)} order{picked.orders === 1 ? "" : "s"}</> : <span className="text-ink-mute">Tap a bar to see its date and number.</span>}
+        </p>
+      )}
+      <div className={`${roomy ? "mt-5" : "mt-2"} flex h-40 items-end gap-0.5 sm:gap-1`} role="group" aria-label={`Pieces per ${unit}`}>
         {series.map((p, i) => (
-          <div key={p.start} className="flex h-full min-w-0 flex-1 flex-col justify-end" title={`${label(p)}: ${p.pieces} pieces, ${p.orders} orders`}>
-            {p.pieces > 0 && series.length <= 31 && <span className="mb-0.5 text-center text-[10px] font-medium text-ink-soft">{p.pieces}</span>}
-            <div className={`w-full rounded-t ${i === series.length - 1 ? "bg-brand" : "bg-brand/40"}`} style={{ height: `${Math.max(p.pieces > 0 ? 3 : 1, (p.pieces / max) * 100)}%` }} />
-          </div>
+          <button key={p.start} type="button" onClick={() => setSel(sel === i ? null : i)} aria-pressed={sel === i}
+            aria-label={`${label(p)}: ${p.pieces} pieces, ${p.orders} orders`} title={`${label(p)}: ${p.pieces} pieces, ${p.orders} orders`}
+            className="flex h-full min-w-0 flex-1 flex-col justify-end focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+            {roomy && p.pieces > 0 && <span className="mb-0.5 text-center text-[10px] font-medium text-ink-soft">{p.pieces}</span>}
+            <div className={`w-full rounded-t ${sel === i ? "bg-ink" : i === series.length - 1 ? "bg-brand" : "bg-brand/40"}`} style={{ height: `${Math.max(p.pieces > 0 ? 3 : 1, (p.pieces / max) * 100)}%` }} />
+          </button>
         ))}
       </div>
-      <div aria-hidden className="mt-1 flex gap-1">
-        {series.map((p, i) => <span key={p.start} className="min-w-0 flex-1 truncate text-center text-[10px] text-ink-mute">{i % every === 0 || i === series.length - 1 ? tick(p) : ""}</span>)}
+      <div aria-hidden className="mt-1 flex gap-0.5 sm:gap-1">
+        {series.map((p, i) => <span key={p.start} className="min-w-0 flex-1 overflow-visible whitespace-nowrap text-center text-[10px] text-ink-mute">{i % every === 0 ? tick(p) : ""}</span>)}
       </div>
     </>
   );
