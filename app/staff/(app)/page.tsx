@@ -4,6 +4,7 @@ import { naira } from "@/lib/format";
 import { longDate } from "@/lib/money";
 import { Ring } from "@/components/staff/Ring";
 import type { IaMe } from "@/lib/inhouse";
+import { TargetPayExplainer } from "@/components/staff/TargetPayExplainer";
 
 export const metadata = { title: "Staff home" };
 
@@ -49,7 +50,7 @@ export default async function StaffHome() {
               <div className="rounded-xl border border-white/10 bg-white/5 p-4"><p className="text-xs uppercase tracking-widest text-orange-300">If you hit your target ({ia.pct}%)</p><p className="mt-1 text-2xl font-bold">{naira(ia.period.pay_if_hit_kobo)}</p></div>
               <div className="rounded-xl border border-white/10 bg-white/5 p-4"><p className="text-xs uppercase tracking-widest text-slate-400">If you miss it ({ia.miss_pct}%)</p><p className="mt-1 text-2xl font-bold">{naira(ia.period.pay_if_missed_kobo)}</p></div>
             </div>
-            <p className="text-xs text-slate-400">You are paid on what your clients pay each month (10th to the 9th). There is no basic salary or team bonus any more.</p>
+            <TargetPayExplainer target={iaTarget} pct={Number(ia.pct)} missPct={Number(ia.miss_pct)} dark />
             <Link href="/staff/my-target" className="inline-block rounded-md bg-white px-4 py-2 text-sm font-semibold text-slate-950">Open my target</Link>
           </div>
         </section>

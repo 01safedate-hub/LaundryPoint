@@ -3,6 +3,7 @@ import { naira } from "@/lib/format";
 import { longDate } from "@/lib/money";
 import type { IaMe } from "@/lib/inhouse";
 import { TargetPicker } from "@/components/staff/TargetPicker";
+import { TargetPayExplainer } from "@/components/staff/TargetPayExplainer";
 
 export const metadata = { title: "My monthly target" };
 export const dynamic = "force-dynamic";
@@ -52,8 +53,10 @@ export default async function MyTargetPage() {
           <div className={`rounded-lg border p-3 ${hit ? "border-emerald-300" : "border-line"}`}><p className="text-xs text-ink-soft">If you hit the target ({me.pct}%)</p><p className="text-xl font-bold">{naira(p.pay_if_hit_kobo)}</p></div>
           <div className={`rounded-lg border p-3 ${!hit ? "border-amber-300" : "border-line"}`}><p className="text-xs text-ink-soft">If you miss it ({me.miss_pct}%)</p><p className="text-xl font-bold">{naira(p.pay_if_missed_kobo)}</p></div>
         </div>
-        <p className="text-xs text-ink-mute">Pay is worked out on the 10th and sent to the bank account in My details. Higher targets pay more: 35% at 200, 36.5% at 400, 38% at 600, 40% at 1,000 or more.</p>
+        <p className="text-xs text-ink-mute">Pay is worked out on the 10th and sent to the bank account in My details.</p>
       </section>
+
+      <TargetPayExplainer target={target} pct={Number(me.pct)} missPct={Number(me.miss_pct)} />
 
       <section className="card overflow-hidden">
         <h2 className="border-b border-line p-4 text-lg font-semibold">Clients who have not paid yet ({me.unpaid.length})</h2>
