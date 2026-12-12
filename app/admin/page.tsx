@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { RevenueChart, type ChartBucket, type ChartData } from "@/components/admin/RevenueChart";
+import { ProfitMonth } from "@/components/admin/ProfitMonth";
+import type { ProfitMonth as PM } from "@/app/admin/profit-actions";
 import { ClothesWashed, type WashedBucket, type WashedData } from "@/components/admin/ClothesWashed";
 import { DebtOwed, type DebtSummary } from "@/components/admin/DebtOwed";
 import { Stat } from "@/components/admin/Shell";
@@ -33,7 +35,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
   const range = resolveRange(await searchParams);
   const { supabase } = await requireRole(["super_admin"]);
   const monthStart = `${range.today.slice(0, 8)}01`;
-  const [rec, dash, month, settings, chartDay, chartWeek, chartMonth, chartAll, washedDay, washedWeek, washedMonth, washedAll, debt] = await Promise.all([
+  const [rec, dash, month, settings, chartDay, chartWeek, chartMonth, chartAll, washedDay, washedWeek, washedMonth, washedAll, debt, profit] = await Promise.all([
     supabase.rpc("recovery_detail"),
     supabase.rpc("admin_dashboard", { _from: range.from, _to: range.to }),
     supabase.rpc("finance_overview", { _from: monthStart, _to: range.today }),
@@ -47,6 +49,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
     supabase.rpc("admin_clothes_washed", { _bucket: "month" }),
     supabase.rpc("admin_clothes_washed", { _bucket: "all" }),
     supabase.rpc("admin_debt_summary"),
+    supabase.rpc("admin_profit_month", { _month: null as unknown as string }),
   ]);
   const washed = { day: washedDay.data, week: washedWeek.data, month: washedMonth.data, all: washedAll.data } as unknown as Record<WashedBucket, WashedData | null>;
   const chart = { day: chartDay.data, week: chartWeek.data, month: chartMonth.data, all: chartAll.data } as unknown as Record<ChartBucket, ChartData | null>;
@@ -93,7 +96,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Overview</h1>
-        <p className="mt-1 text-sm text-ink-soft">Recovery is measured on {r?.basis === "revenue" ? "sales" : "profit (sales minus approved expenses)"}.</p>
+        <p className="mt-1 text-sm text-ink-soft">Recovery is measured on {r?.basis === "revenue" ? "sales" : "profit (sales minus approved expenses; rent is its own target, so monthly rent is not taken off twice)"}.</p>
       </div>
 
       {d && d.now.pending_expenses > 0 && (
@@ -101,6 +104,8 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
           {d.now.pending_expenses} expense{d.now.pending_expenses === 1 ? "" : "s"} waiting for your approval. Review them now.
         </Link>
       )}
+
+      <ProfitMonth initial={(profit.data ?? null) as unknown as PM | null} />
 
       {chart.day && <RevenueChart data={chart} />}
 
