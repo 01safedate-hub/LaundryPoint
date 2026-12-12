@@ -1,6 +1,7 @@
 const MESSAGES: Record<string, string> = {
   // Quick orders and pay later: listed first because they contain older generic keys (not_allowed, balance_due, limit).
   quick_order_not_allowed: "Quick orders are for delivery agents and verified commission agents only.",
+  quick_orders_off: "Quick orders are switched off. The client brings the clothes to the hub and gives Bliss your name.",
   quick_order_unfinished: "Finish or cancel your open quick order first. You can only have one being counted at a time.",
   customer_unpaid_limit: "This customer already owes on 3 orders. They must pay before we take more clothes.",
   agent_unpaid_limit: "You already have 5 quick orders waiting for payment. Get those paid before taking new ones on credit.",

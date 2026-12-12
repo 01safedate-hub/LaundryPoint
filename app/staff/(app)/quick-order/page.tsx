@@ -17,6 +17,8 @@ export default async function QuickOrderPage() {
       .eq("pickup_agent_id", user.id).eq("quick_order", true).not("status", "in", "(delivered,closed,cancelled)")
       .order("created_at", { ascending: false }).limit(50),
   ]);
+  const { data: qs } = await supabase.from("settings").select("value").eq("key", "quick_orders").maybeSingle();
+  const quickOn = ((qs?.value ?? { enabled: true }) as { enabled?: boolean }).enabled !== false;
   const b = (bank ?? {}) as { agent_limit?: number; customer_limit?: number };
   const list = (rows ?? []) as unknown as {
     id: string; order_no: number; status: string; items_total_kobo: number; discount_kobo: number; instant_fee_kobo: number; delivery_fare_kobo: number | null;
@@ -33,10 +35,12 @@ export default async function QuickOrderPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Quick order</h1>
-        <p className="mt-1 text-sm text-ink-soft">Take clothes from someone you meet in the field. Count them, show our bank account, and get paid on the spot. We deliver the clothes back.</p>
+        <h1 className="text-2xl font-bold tracking-tight">Quick orders</h1>
       </div>
-      {allowed !== true ? (
+      <div className="rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+        New quick orders are switched off. Clients now bring their clothes to the hub, where Bliss counts them, and they give Bliss your name. Use <Link href="/staff/prices" className="font-semibold underline">Prices and calculator</Link> to tell clients what they will pay. You can still finish your open quick orders below.
+      </div>
+      {quickOn !== true ? null : allowed !== true ? (
         <p role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">Quick orders open once your account is verified at the hub. Ask the secretary.</p>
       ) : (
         <>
