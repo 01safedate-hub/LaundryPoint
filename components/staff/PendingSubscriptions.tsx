@@ -19,7 +19,7 @@ function Row({ s, points }: { s: PendingSub; points: { id: string; name: string 
   return (
     <li className="space-y-3 p-4 text-sm">
       <div className="flex flex-wrap justify-between gap-2">
-        <span><strong>{s.customer ?? "Customer"}</strong>{s.phone ? ` · ${s.phone}` : ""}<span className="block text-ink-soft">{s.plan} · {s.billing_period.replace("_", " ")} · added {longDate(s.created_at)}{s.by_desk ? " at the desk" : " (started online, not finished)"}</span></span>
+        <span><strong>{s.customer ?? "Customer"}</strong>{s.phone ? ` · ${s.phone}` : ""}<span className="block text-ink-soft">{s.plan} · {s.billing_period.replace("_", " ")} · added {longDate(s.created_at)}{s.active ? " · plan already ON, payment owed" : s.by_desk ? " at the desk · plan off until paid" : " (started online, not finished)"}</span></span>
         <strong className="text-lg">{naira(Number(s.amount_kobo))}</strong>
       </div>
       {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? "text-emerald-700" : "text-red-700"}>{msg.text}</p>}
@@ -32,7 +32,7 @@ function Row({ s, points }: { s: PendingSub; points: { id: string; name: string 
       {open === "pay" && (
         <form className="space-y-3 rounded-md border border-line bg-canvas p-3" onSubmit={async (e) => {
           e.preventDefault();
-          if (!window.confirm(`Confirm you have received ${naira(Number(s.amount_kobo))} from ${s.customer ?? "the customer"}? The plan starts today.`)) return;
+          if (!window.confirm(`Confirm you have received ${naira(Number(s.amount_kobo))} from ${s.customer ?? "the customer"}?${s.active ? "" : " The plan starts today."}`)) return;
           setBusy(true); setMsg(null);
           const r = await payPendingSubscription(s.id, mode, point, note);
           setBusy(false); setMsg({ ok: r.ok, text: r.message });
@@ -44,7 +44,7 @@ function Row({ s, points }: { s: PendingSub; points: { id: string; name: string 
           <div><label htmlFor={`mp-${s.id}`} className={labelCls}>Money went into</label><select id={`mp-${s.id}`} value={point} onChange={(e) => setPoint(e.target.value)} className={inputCls}>{points.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
           {mode !== "cash" && <div><label htmlFor={`pn-${s.id}`} className={labelCls}>{mode === "transfer" ? "Sender name or transfer reference" : "POS receipt number"}</label><input id={`pn-${s.id}`} value={note} onChange={(e) => setNote(e.target.value)} minLength={3} maxLength={200} required className={inputCls} /></div>}
           <label className="flex items-start gap-2 font-medium"><input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} className="mt-1" /><span>The full {naira(Number(s.amount_kobo))} has reached us{mode === "transfer" ? " (I checked the bank alert)" : ""}.</span></label>
-          <div className="flex gap-2"><button className="btn-primary" disabled={busy || !paid}>{busy ? "Saving" : "Record payment and start plan"}</button><button type="button" className="btn-secondary" onClick={() => setOpen(null)}>Back</button></div>
+          <div className="flex gap-2"><button className="btn-primary" disabled={busy || !paid}>{busy ? "Saving" : s.active ? "Record payment" : "Record payment and start plan"}</button><button type="button" className="btn-secondary" onClick={() => setOpen(null)}>Back</button></div>
         </form>
       )}
       {open === "cancel" && (

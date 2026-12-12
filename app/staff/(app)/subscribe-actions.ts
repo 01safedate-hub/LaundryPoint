@@ -81,7 +81,7 @@ export async function addCustomerToPlanUnpaid(input: { customerId: string; planS
   return { ok: true, message: "", plan_name: String(r.plan_name ?? ""), amount_kobo: Number(r.amount_kobo ?? 0), customer_email: (r.customer_email as string | null) ?? null };
 }
 
-export type PendingSub = { id: string; customer: string | null; phone: string | null; plan: string; billing_period: string; amount_kobo: number; created_at: string; by_desk: boolean };
+export type PendingSub = { id: string; customer: string | null; phone: string | null; plan: string; billing_period: string; amount_kobo: number; created_at: string; by_desk: boolean; active?: boolean };
 
 export async function payPendingSubscription(subId: string, mode: string, moneyPoint: string, note: string): Promise<AddResult> {
   const { supabase } = await requireRole([...MONEY]);
