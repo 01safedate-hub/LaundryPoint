@@ -10,7 +10,7 @@ const signed = (k: number) => (k < 0 ? `−${naira(-k)}` : naira(k));
 /** The open-books board: what came in, every cost, profit or loss so far, and clothes needed to break even. */
 export function CompanyBoard({ board: b, proofs, base = "/staff/company", compact = false }: { board: Board; proofs: Map<string, Proof[]>; base?: string; compact?: boolean }) {
   const inProfit = b.profit_kobo >= 0;
-  const covered = b.costs_kobo > 0 ? Math.max(0, Math.min(100, Math.round((b.revenue_kobo / b.costs_kobo) * 100))) : 100;
+  const covered = b.company_costs_kobo > 0 ? Math.max(0, Math.min(100, Math.round((b.company_revenue_kobo / b.company_costs_kobo) * 100))) : 100;
   const isCurrent = b.cycle_start === b.current_cycle;
   const fullPay = b.closed ? b.result === "profit" : inProfit;
   return (
@@ -27,10 +27,10 @@ export function CompanyBoard({ board: b, proofs, base = "/staff/company", compac
             ? (b.result === "profit" ? `Closed in profit. Everyone was paid 100% of their salary.` : `Closed at a loss. Everyone was paid ${b.salary_pct}% of their salary.`)
             : inProfit
               ? "We are in profit for this cycle. If it stays this way, everyone gets their full salary."
-              : `Every cycle starts in the red by the rent saving and the full salary bill. If we close at a loss, everyone gets ${100 - b.loss_pct}% of their salary.`}
+              : `Every cycle starts in the red by the full salary bill, and the rent saving is added every day. If we close at a loss, everyone gets ${100 - b.loss_pct}% of their salary.`}
         </p>
         <div className="mt-4">
-          <div className="flex justify-between text-xs text-ink-soft"><span>Money in covers {covered}% of costs</span><span>{naira(b.revenue_kobo)} of {naira(b.costs_kobo)}</span></div>
+          <div className="flex justify-between text-xs text-ink-soft"><span>What we made covers {covered}% of costs</span><span>{naira(b.company_revenue_kobo)} of {naira(b.company_costs_kobo)}</span></div>
           <div className="mt-1 h-3 overflow-hidden rounded-full bg-white/70" role="progressbar" aria-label="Costs covered" aria-valuenow={covered} aria-valuemin={0} aria-valuemax={100}>
             <div className={`h-full rounded-full ${inProfit ? "bg-emerald-500" : "bg-amber-500"}`} style={{ width: `${covered}%` }} />
           </div>
@@ -45,12 +45,9 @@ export function CompanyBoard({ board: b, proofs, base = "/staff/company", compac
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Money in and costs">
-        <Tile label="Money in" value={naira(b.revenue_kobo)} sub={`${b.clothes.toLocaleString("en-NG")} clothes paid for this cycle`} tone="good" />
-        {b.admin && b.rent_kobo != null
-          ? <Tile label="Rent saving" value={naira(b.rent_kobo)} sub={`${naira(b.rent_per_day_kobo)} a day (${naira(b.rent_kobo)} ÷ ${b.days} days).${b.closed || b.rent_accrued_kobo == null ? "" : ` ${naira(b.rent_accrued_kobo)} put aside so far.`} Staff see only the daily amount.`} />
-          : <Tile label="Rent saving" value={`${naira(b.rent_per_day_kobo)} a day`} sub="Set aside every day toward the shop rent." />}
+        <Tile label="What the company made" value={naira(b.company_revenue_kobo)} sub={`Clients paid ${naira(b.revenue_kobo)}${b.commission_kobo ? `, less ${naira(b.commission_kobo)} marketing agent commission` : ""}. ${b.clothes.toLocaleString("en-NG")} clothes paid for.`} tone="good" />
+        <Tile label="Rent saving" value={naira(b.rent_kobo)} sub={`${naira(b.rent_per_day_kobo)} recorded as an expense every day toward the shop rent${b.closed ? "" : `, ${b.rent_days?.length ?? 0} day${(b.rent_days?.length ?? 0) === 1 ? "" : "s"} so far`}.${b.admin && b.rent_full_kobo ? ` (${naira(b.rent_full_kobo)} for the full cycle; staff do not see this total.)` : ""}`} />
         <Tile label={`Salaries (${b.headcount} staff)`} value={naira(b.salary_full_kobo)} sub={`Counted in full from day one. At a loss: ${naira(b.salary_half_kobo)}.`} />
-        <Tile label="Marketing agent commission" value={naira(b.commission_kobo)} sub={b.closed ? "For this cycle" : "Earned so far by agents on their clients' payments"} />
         <Tile label="Other expenses" value={naira(b.expenses_kobo)} sub={`${b.expenses.length} approved, each with its receipt`} />
         <Tile label="Result so far" value={signed(b.profit_kobo)} sub={fullPay ? "Full salary" : `${100 - b.loss_pct}% salary`} tone={inProfit ? "good" : "warn"} />
       </section>
@@ -69,8 +66,14 @@ export function CompanyBoard({ board: b, proofs, base = "/staff/company", compac
       <section className="card overflow-hidden" aria-labelledby="exp-list">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line p-4">
           <h2 id="exp-list" className="text-lg font-semibold">Expenses this cycle</h2>
-          <span className="text-sm text-ink-soft">{naira(b.expenses_kobo)}</span>
+          <span className="text-sm text-ink-soft">{naira(b.expenses_kobo + b.rent_kobo)}</span>
         </div>
+        {(b.rent_days?.length ?? 0) > 0 && (
+          <details className="border-b border-line p-4 text-sm">
+            <summary className="flex cursor-pointer flex-wrap justify-between gap-2"><span className="font-medium">Rent saving · {b.rent_days!.length} day{b.rent_days!.length === 1 ? "" : "s"} · {naira(b.rent_per_day_kobo)} a day</span><span className="font-semibold tabular-nums">{naira(b.rent_kobo)}</span></summary>
+            <ul className="mt-2 space-y-1 text-ink-soft">{b.rent_days!.map((d) => <li key={d.spent_on} className="flex justify-between"><span>{longDate(d.spent_on)}: set aside toward the shop rent</span><span className="tabular-nums">{naira(d.amount_kobo)}</span></li>)}</ul>
+          </details>
+        )}
         {b.expenses.length === 0 ? <p className="p-5 text-sm text-ink-soft">No expenses yet this cycle.</p> : (
           <ul className="divide-y divide-line">{(compact ? b.expenses.slice(0, 5) : b.expenses).map((e) => (
             <li key={e.id} className="space-y-2 p-4 text-sm">
@@ -88,7 +91,7 @@ export function CompanyBoard({ board: b, proofs, base = "/staff/company", compac
         <section className="card overflow-x-auto p-4" aria-labelledby="past">
           <h2 id="past" className="font-semibold">Past cycles</h2>
           <table className="mt-3 w-full text-left text-sm">
-            <thead><tr className="border-b border-line text-ink-soft"><th className="p-2">Cycle</th><th className="p-2">Money in</th><th className="p-2">Costs</th><th className="p-2">Result</th><th className="p-2">Salary</th></tr></thead>
+            <thead><tr className="border-b border-line text-ink-soft"><th className="p-2">Cycle</th><th className="p-2">Company made</th><th className="p-2">Costs</th><th className="p-2">Result</th><th className="p-2">Salary</th></tr></thead>
             <tbody>
               {b.history.map((h) => (
                 <tr key={h.cycle_start} className="border-b border-line">

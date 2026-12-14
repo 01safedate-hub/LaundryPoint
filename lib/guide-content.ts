@@ -104,9 +104,9 @@ export const STAFF_CHAPTERS: GuideChapter[] = [
         body: ["At least 10% of the salary you receive each cycle is kept as your savings and paid back to you in full when you leave. You can raise it to 15% or 20%, never lower. Track it here."],
         tip: "Savings are taken from what you actually receive: in a loss cycle, 10% of the half salary." },
       { id: "company", title: "Company money", href: "/staff/company",
-        body: ["Open books for salaried staff. See the cycle as it happens: money in, the rent saving set aside each day, the full salary bill for all staff, marketing agent commission, and every approved expense with its receipt."],
+        body: ["Open books for salaried staff. See the cycle as it happens: what the company made (client payments after marketing agent commission), the rent saving recorded as an expense every day, the full salary bill for all staff, and every approved expense with its receipt."],
         points: [
-          "Every cycle starts in the red by the rent and the salary bill. Each client payment closes the gap.",
+          "Every cycle starts in the red by the salary bill, and the rent saving is added each day. Each client payment closes the gap.",
           "Clothes to break even: how many more clothes paid for would get us there, based on what we really earn per item. It goes up as soon as an expense is added.",
           "If we are heading for a loss, everyone gets a heads-up on the 20th.",
           "When the super admin closes a cycle, you get an email with the result and your salary, and another when it is paid.",

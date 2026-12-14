@@ -42,7 +42,7 @@ export default async function CyclesPage() {
       {d.to_close && (
         <section className="card space-y-3 border-brand/40 p-5" aria-label="Cycle to close">
           <h2 className="text-lg font-semibold">Ready to close: {range(d.to_close.cycle_start, d.to_close.cycle_end)}</h2>
-          <p className="text-sm text-ink-soft">Money in {naira(d.to_close.revenue_kobo)} · costs {naira(d.to_close.costs_kobo)} (rent {naira(d.to_close.rent_kobo ?? 0)}, salaries {naira(d.to_close.salary_full_kobo)}, commission {naira(d.to_close.commission_kobo)}, expenses {naira(d.to_close.expenses_kobo)})</p>
+          <p className="text-sm text-ink-soft">Company made {naira(d.to_close.company_revenue_kobo)} (clients paid {naira(d.to_close.revenue_kobo)}, less {naira(d.to_close.commission_kobo)} commission) · costs {naira(d.to_close.company_costs_kobo)} (rent saving {naira(d.to_close.rent_kobo)}, salaries {naira(d.to_close.salary_full_kobo)}, expenses {naira(d.to_close.expenses_kobo)})</p>
           <p className={`text-xl font-bold ${d.to_close.profit_kobo >= 0 ? "text-emerald-700" : "text-red-700"}`}>{d.to_close.profit_kobo >= 0 ? `${naira(d.to_close.profit_kobo)} profit → 100% salary` : `${naira(-d.to_close.profit_kobo)} loss → ${100 - d.to_close.loss_pct}% salary`}</p>
           {d.to_close.pending_expenses > 0 && <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{d.to_close.pending_expenses} expense{d.to_close.pending_expenses === 1 ? " is" : "s are"} still waiting for approval in this cycle. <Link href="/admin/expenses" className="font-semibold underline">Approve or reject</Link> before closing.</p>}
           <CloseCycleButton cycle={d.to_close.cycle_start} label={range(d.to_close.cycle_start, d.to_close.cycle_end)} disabled={d.to_close.pending_expenses > 0}
@@ -89,7 +89,7 @@ export default async function CyclesPage() {
 
       <section className="card p-5" aria-label="This cycle">
         <h2 className="text-lg font-semibold">This cycle: {range(c.cycle_start, c.cycle_end)}</h2>
-        <p className="mt-1 text-sm text-ink-soft">Day {c.days_gone} of {c.days}. Money in {naira(c.revenue_kobo)} · costs {naira(c.costs_kobo)} ·
+        <p className="mt-1 text-sm text-ink-soft">Day {c.days_gone} of {c.days}. Company made {naira(c.company_revenue_kobo)} · costs so far {naira(c.company_costs_kobo)} ·
           <strong className={c.profit_kobo >= 0 ? " text-emerald-700" : " text-red-700"}> {c.profit_kobo >= 0 ? `${naira(c.profit_kobo)} profit` : `${naira(-c.profit_kobo)} to break even`}</strong>
           {c.clothes_needed ? ` · about ${c.clothes_needed.toLocaleString("en-NG")} more clothes needed` : ""}.</p>
       </section>
