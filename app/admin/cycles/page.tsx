@@ -3,12 +3,14 @@ import { requireRole } from "@/lib/roles";
 import { naira } from "@/lib/format";
 import { longDate } from "@/lib/money";
 import type { CycleFigures } from "@/lib/company";
-import { CloseCycleButton, MarkSalariesPaid } from "@/components/admin/CycleControls";
+import { CloseCycleButton, MarkSalariesPaid, PayPersonButton } from "@/components/admin/CycleControls";
+import { MonthPaidControls } from "@/components/admin/InhouseAgentTools";
 
 export const metadata = { title: "Profit and salaries" };
 export const dynamic = "force-dynamic";
 
-type Line = { user_id: string; name: string; job_title: string | null; full_kobo: number; pct: number; due_kobo: number; savings_pct: number; savings_kobo: number; take_home_kobo: number; bank: string | null };
+type Line = { user_id: string; name: string; job_title: string | null; full_kobo: number; pct: number; due_kobo: number; savings_pct: number; savings_kobo: number; take_home_kobo: number; bank: string | null; paid_at: string | null; reference: string | null };
+type Due = { user_id: string; name: string | null; period_start: string; period_end: string; units: number; pct: number; revenue_kobo: number; adjust_kobo: number; pay_kobo: number; status: string; bank: string | null };
 type Cycle = { cycle_start: string; cycle_end: string; revenue_kobo: number; rent_kobo: number; salary_full_kobo: number; commission_kobo: number; expenses_kobo: number;
   profit_kobo: number; result: "profit" | "loss"; salary_pct: number; salary_due_kobo: number; headcount: number; closed_at: string; salaries_paid_at: string | null; reference: string | null; lines: Line[] | null };
 type Data = {
@@ -22,8 +24,9 @@ const range = (a: string, b: string) => `${longDate(a)} to ${longDate(b)}`;
 
 export default async function CyclesPage() {
   const { supabase } = await requireRole(["super_admin"]);
-  const { data, error } = await supabase.rpc("admin_cycles");
+  const [{ data, error }, { data: ia }] = await Promise.all([supabase.rpc("admin_cycles"), supabase.rpc("admin_ia_overview")]);
   const d = data as unknown as Data | null;
+  const commissionDue = (((ia as unknown as { due?: Due[] } | null)?.due) ?? []).filter((x) => x.status === "due");
   if (error || !d) return <p role="alert" className="card p-4 text-sm text-red-700">Could not load profit and salaries. Please refresh.</p>;
   const c = d.current;
   const unpaid = d.cycles.filter((x) => !x.salaries_paid_at);
@@ -39,7 +42,7 @@ export default async function CyclesPage() {
       {d.to_close && (
         <section className="card space-y-3 border-brand/40 p-5" aria-label="Cycle to close">
           <h2 className="text-lg font-semibold">Ready to close: {range(d.to_close.cycle_start, d.to_close.cycle_end)}</h2>
-          <p className="text-sm text-ink-soft">Money in {naira(d.to_close.revenue_kobo)} · costs {naira(d.to_close.costs_kobo)} (rent {naira(d.to_close.rent_kobo)}, salaries {naira(d.to_close.salary_full_kobo)}, commission {naira(d.to_close.commission_kobo)}, expenses {naira(d.to_close.expenses_kobo)})</p>
+          <p className="text-sm text-ink-soft">Money in {naira(d.to_close.revenue_kobo)} · costs {naira(d.to_close.costs_kobo)} (rent {naira(d.to_close.rent_kobo ?? 0)}, salaries {naira(d.to_close.salary_full_kobo)}, commission {naira(d.to_close.commission_kobo)}, expenses {naira(d.to_close.expenses_kobo)})</p>
           <p className={`text-xl font-bold ${d.to_close.profit_kobo >= 0 ? "text-emerald-700" : "text-red-700"}`}>{d.to_close.profit_kobo >= 0 ? `${naira(d.to_close.profit_kobo)} profit → 100% salary` : `${naira(-d.to_close.profit_kobo)} loss → ${100 - d.to_close.loss_pct}% salary`}</p>
           {d.to_close.pending_expenses > 0 && <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{d.to_close.pending_expenses} expense{d.to_close.pending_expenses === 1 ? " is" : "s are"} still waiting for approval in this cycle. <Link href="/admin/expenses" className="font-semibold underline">Approve or reject</Link> before closing.</p>}
           <CloseCycleButton cycle={d.to_close.cycle_start} label={range(d.to_close.cycle_start, d.to_close.cycle_end)} disabled={d.to_close.pending_expenses > 0}
@@ -51,19 +54,38 @@ export default async function CyclesPage() {
         <section key={x.cycle_start} className="card overflow-hidden" aria-label="Salaries to pay">
           <div className="border-b border-line p-4">
             <h2 className="text-lg font-semibold">Pay salaries: {range(x.cycle_start, x.cycle_end)}</h2>
-            <p className="text-sm text-ink-soft">Closed {x.result === "profit" ? "in profit" : "at a loss"} · {x.salary_pct}% salary · total {naira(x.salary_due_kobo)}. Send each person their take-home amount; their savings stay with the business until they leave.</p>
+            <p className="text-sm text-ink-soft">Closed {x.result === "profit" ? "in profit" : "at a loss"} · {x.salary_pct}% salary · total {naira(x.salary_due_kobo)}. Send each person the amount under Pay them (salary minus their savings), then tap Paid. They are told what was set aside and their savings total, which is paid to them when they leave.</p>
           </div>
           <div className="overflow-x-auto"><table className="w-full text-left text-sm">
-            <thead><tr className="border-b border-line text-ink-soft"><th className="p-3">Name</th><th className="p-3">Salary</th><th className="p-3">Due ({x.salary_pct}%)</th><th className="p-3">Savings</th><th className="p-3">Take-home</th><th className="p-3">Bank</th></tr></thead>
+            <thead><tr className="border-b border-line text-ink-soft"><th className="p-3">Name</th><th className="p-3">Salary</th><th className="p-3">Due ({x.salary_pct}%)</th><th className="p-3">Savings</th><th className="p-3">Pay them</th><th className="p-3">Bank</th><th className="p-3">Paid?</th></tr></thead>
             <tbody>{(x.lines ?? []).map((l) => (
               <tr key={l.user_id} className="border-b border-line"><td className="p-3 font-medium">{l.name}<span className="block text-xs text-ink-mute">{l.job_title ?? ""}</span></td>
                 <td className="p-3 tabular-nums">{naira(l.full_kobo)}</td><td className="p-3 tabular-nums">{naira(l.due_kobo)}</td>
                 <td className="p-3 tabular-nums">{naira(l.savings_kobo)} <span className="text-xs text-ink-mute">({l.savings_pct}%)</span></td>
-                <td className="p-3 font-semibold tabular-nums">{naira(l.take_home_kobo)}</td><td className="p-3 text-xs">{l.bank ?? "Missing"}</td></tr>))}</tbody>
+                <td className="p-3 font-semibold tabular-nums">{naira(l.take_home_kobo)}</td><td className="p-3 text-xs">{l.bank ?? "Missing"}</td>
+                <td className="p-3">{l.paid_at ? <span className="text-sm text-emerald-700">Paid {longDate(l.paid_at.slice(0, 10))}{l.reference ? ` · ${l.reference}` : ""}</span> : <PayPersonButton cycle={x.cycle_start} userId={l.user_id} name={l.name} amount={naira(l.take_home_kobo)} />}</td></tr>))}</tbody>
           </table></div>
           <div className="p-4"><MarkSalariesPaid cycle={x.cycle_start} total={naira(x.salary_due_kobo)} /></div>
         </section>
       ))}
+
+      <section className="card overflow-hidden" aria-label="Commission to pay">
+        <div className="border-b border-line p-4">
+          <h2 className="text-lg font-semibold">Marketing agent commission to pay {commissionDue.length > 0 && <span className="text-brand-dark">· {naira(commissionDue.reduce((n, c) => n + Number(c.pay_kobo), 0))}</span>}</h2>
+          <p className="text-sm text-ink-soft">Worked out on the 10th for the cycle that just ended. Pay each agent, type the transfer reference and tap Mark paid: they are emailed and it is recorded as an expense.</p>
+        </div>
+        {commissionDue.length === 0 ? <p className="p-5 text-sm text-ink-soft">No commission waiting to be paid.</p> : (
+          <ul className="divide-y divide-line">{commissionDue.map((c) => (
+            <li key={c.user_id + c.period_start} className="space-y-2 p-4 text-sm">
+              <div className="flex flex-wrap justify-between gap-2">
+                <span><strong>{c.name}</strong> · {range(c.period_start, c.period_end)} · {c.units} clothes · {Number(c.pct)}% of {naira(c.revenue_kobo)}{c.adjust_kobo ? ` (${c.adjust_kobo > 0 ? "+" : "−"}${naira(Math.abs(c.adjust_kobo))} corrections)` : ""}
+                  <span className="block text-ink-soft">{c.bank ?? "Bank details missing in staff profile"}</span></span>
+                <strong className="text-lg tabular-nums">{naira(Number(c.pay_kobo))}</strong>
+              </div>
+              <MonthPaidControls userId={c.user_id} period={c.period_start} />
+            </li>))}</ul>
+        )}
+      </section>
 
       <section className="card p-5" aria-label="This cycle">
         <h2 className="text-lg font-semibold">This cycle: {range(c.cycle_start, c.cycle_end)}</h2>

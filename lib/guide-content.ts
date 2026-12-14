@@ -104,7 +104,7 @@ export const STAFF_CHAPTERS: GuideChapter[] = [
         body: ["At least 10% of the salary you receive each cycle is kept as your savings and paid back to you in full when you leave. You can raise it to 15% or 20%, never lower. Track it here."],
         tip: "Savings are taken from what you actually receive: in a loss cycle, 10% of the half salary." },
       { id: "company", title: "Company money", href: "/staff/company",
-        body: ["Open books for salaried staff. See the cycle as it happens: money in, the rent saving (₦150,000 for the cycle, shown per day), the full salary bill for all staff, marketing agent commission, and every approved expense with its receipt."],
+        body: ["Open books for salaried staff. See the cycle as it happens: money in, the rent saving set aside each day, the full salary bill for all staff, marketing agent commission, and every approved expense with its receipt."],
         points: [
           "Every cycle starts in the red by the rent and the salary bill. Each client payment closes the gap.",
           "Clothes to break even: how many more clothes paid for would get us there, based on what we really earn per item. It goes up as soon as an expense is added.",
@@ -327,7 +327,7 @@ export const STAFF_CHAPTERS: GuideChapter[] = [
       { id: "superadmin", title: "Super admin area", href: "/admin",
         body: ["Money, profit and salaries, staff suggestions, needs attention, staff and roles, prices, zones, payments and settings."],
         points: [
-          "Profit and salaries: when a cycle ends (on the 10th), approve or reject its pending expenses, close it, pay everyone their take-home amount, then mark salaries paid. Closing emails every salaried staff member; marking paid records their savings.",
+          "Profit and salaries: when a cycle ends (on the 10th), approve or reject its pending expenses, close it, then pay each person their take-home amount and tap Paid next to their name (or Mark everyone paid). Closing emails every salaried staff member; each Paid records that person's savings and tells them their savings total. Marketing agent commission for the cycle can be paid from the same page.",
           "The Overview shows exactly what staff see in Company money.",
           "Marketing agent pay: commission due for each agent after the 10th. Mark each one paid with the transfer reference.",
         ] },

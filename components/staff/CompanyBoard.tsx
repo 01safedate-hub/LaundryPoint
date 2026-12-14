@@ -27,7 +27,7 @@ export function CompanyBoard({ board: b, proofs, base = "/staff/company", compac
             ? (b.result === "profit" ? `Closed in profit. Everyone was paid 100% of their salary.` : `Closed at a loss. Everyone was paid ${b.salary_pct}% of their salary.`)
             : inProfit
               ? "We are in profit for this cycle. If it stays this way, everyone gets their full salary."
-              : `Every cycle starts in the red by the rent and the full salary bill. If we close at a loss, everyone gets ${100 - b.loss_pct}% of their salary.`}
+              : `Every cycle starts in the red by the rent saving and the full salary bill. If we close at a loss, everyone gets ${100 - b.loss_pct}% of their salary.`}
         </p>
         <div className="mt-4">
           <div className="flex justify-between text-xs text-ink-soft"><span>Money in covers {covered}% of costs</span><span>{naira(b.revenue_kobo)} of {naira(b.costs_kobo)}</span></div>
@@ -46,7 +46,9 @@ export function CompanyBoard({ board: b, proofs, base = "/staff/company", compac
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Money in and costs">
         <Tile label="Money in" value={naira(b.revenue_kobo)} sub={`${b.clothes.toLocaleString("en-NG")} clothes paid for this cycle`} tone="good" />
-        <Tile label="Rent saving" value={naira(b.rent_kobo)} sub={`${naira(b.rent_per_day_kobo)} a day (${naira(b.rent_kobo)} ÷ ${b.days} days). ${b.closed ? "" : `${naira(b.rent_accrued_kobo)} put aside so far.`}`} />
+        {b.admin && b.rent_kobo != null
+          ? <Tile label="Rent saving" value={naira(b.rent_kobo)} sub={`${naira(b.rent_per_day_kobo)} a day (${naira(b.rent_kobo)} ÷ ${b.days} days).${b.closed || b.rent_accrued_kobo == null ? "" : ` ${naira(b.rent_accrued_kobo)} put aside so far.`} Staff see only the daily amount.`} />
+          : <Tile label="Rent saving" value={`${naira(b.rent_per_day_kobo)} a day`} sub="Set aside every day toward the shop rent." />}
         <Tile label={`Salaries (${b.headcount} staff)`} value={naira(b.salary_full_kobo)} sub={`Counted in full from day one. At a loss: ${naira(b.salary_half_kobo)}.`} />
         <Tile label="Marketing agent commission" value={naira(b.commission_kobo)} sub={b.closed ? "For this cycle" : "Earned so far by agents on their clients' payments"} />
         <Tile label="Other expenses" value={naira(b.expenses_kobo)} sub={`${b.expenses.length} approved, each with its receipt`} />
@@ -57,7 +59,7 @@ export function CompanyBoard({ board: b, proofs, base = "/staff/company", compac
         <section className="card p-5" aria-label="My salary this cycle">
           <h2 className="font-semibold">My salary this cycle</h2>
           {b.me.due_kobo != null ? (
-            <p className="mt-1 text-sm text-ink-soft">{b.me.pct}% of {naira(b.me.full_kobo)} = <strong className="text-ink">{naira(b.me.due_kobo)}</strong>. Savings ({b.me.savings_pct}%): {naira(b.me.savings_kobo ?? 0)}. You receive <strong className="text-ink">{naira(b.me.take_home_kobo ?? 0)}</strong>{b.salaries_paid_at ? `, paid ${longDate(b.salaries_paid_at.slice(0, 10))}.` : ". You will be told when it is paid."}</p>
+            <p className="mt-1 text-sm text-ink-soft">{b.me.pct}% of {naira(b.me.full_kobo)} = <strong className="text-ink">{naira(b.me.due_kobo)}</strong>. Savings ({b.me.savings_pct}%): {naira(b.me.savings_kobo ?? 0)}. You receive <strong className="text-ink">{naira(b.me.take_home_kobo ?? 0)}</strong>{b.me.paid_at ? `, paid ${longDate(b.me.paid_at.slice(0, 10))}.` : ". You will be told when it is paid."}{b.me.savings_total_kobo != null ? ` Your savings total ${naira(b.me.savings_total_kobo)}, paid to you in full when you leave.` : ""}</p>
           ) : (
             <p className="mt-1 text-sm text-ink-soft">Full: <strong className="text-ink">{naira(b.me.full_kobo)}</strong> · at a loss: <strong className="text-ink">{naira(Math.round((b.me.full_kobo * (100 - b.loss_pct)) / 100))}</strong>. {b.me.savings_pct}% goes into your savings, which you receive in full when you leave.</p>
           )}

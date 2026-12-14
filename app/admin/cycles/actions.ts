@@ -23,3 +23,12 @@ export async function markSalariesPaid(cycle: string, reference: string): Promis
   refresh();
   return { ok: true, message: "Marked as paid. Savings are recorded, the Salaries expense is booked and everyone has been told." };
 }
+
+export async function paySalaryPerson(cycle: string, userId: string, reference: string): Promise<R> {
+  const { supabase } = await requireRole(["super_admin"]);
+  const { data, error } = await supabase.rpc("admin_cycle_pay_person", { _cycle: cycle, _user: userId, _reference: reference.trim().slice(0, 120) });
+  if (error) return { ok: false, message: friendlyError(error.message) };
+  refresh();
+  const d = data as unknown as { savings_total_kobo: number; cycle_done: boolean };
+  return { ok: true, message: `Marked paid and told them. Their savings now total ₦${Math.round(d.savings_total_kobo / 100).toLocaleString("en-NG")}.${d.cycle_done ? " Everyone in this cycle is now paid." : ""}` };
+}

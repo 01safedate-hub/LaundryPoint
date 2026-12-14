@@ -4,7 +4,7 @@ import type { Proof } from "@/lib/proofs";
 /** One business cycle (10th to the 9th), as staff and the super admin see it. */
 export type CycleFigures = {
   cycle_start: string; cycle_end: string; days: number; days_gone: number; days_left: number; over: boolean;
-  revenue_kobo: number; rent_kobo: number; rent_per_day_kobo: number; rent_accrued_kobo: number;
+  revenue_kobo: number; rent_kobo?: number; rent_per_day_kobo: number; rent_accrued_kobo?: number;
   salary_full_kobo: number; salary_half_kobo: number; headcount: number; commission_kobo: number; expenses_kobo: number;
   costs_kobo: number; profit_kobo: number; clothes: number; avg_item_kobo: number | null; net_item_kobo: number | null;
   clothes_needed: number | null; projected_profit_kobo: number | null; loss_pct: number;
@@ -16,8 +16,8 @@ export type BoardExpense = {
 };
 export type CycleHistory = { cycle_start: string; cycle_end: string; revenue_kobo: number; costs_kobo: number; profit_kobo: number; result: "profit" | "loss"; salary_pct: number; salaries_paid_at: string | null };
 export type CompanyBoard = CycleFigures & {
-  current_cycle: string;
-  me: { full_kobo: number; savings_pct: number; pct: number | null; due_kobo: number | null; savings_kobo: number | null; take_home_kobo: number | null } | null;
+  current_cycle: string; admin?: boolean;
+  me: { full_kobo: number; savings_pct: number; pct: number | null; due_kobo: number | null; savings_kobo: number | null; take_home_kobo: number | null; paid_at?: string | null; savings_total_kobo?: number } | null;
   expenses: BoardExpense[];
   history: CycleHistory[];
 };

@@ -3153,6 +3153,7 @@ export type Database = {
       }
     }
     Functions: {
+      admin_cycle_pay_person: { Args: { _cycle: string; _user: string; _reference: string }; Returns: Json }
       accept_pay_terms: { Args: { _version: string }; Returns: undefined }
       my_pay_terms: { Args: Record<PropertyKey, never>; Returns: Json }
       company_board: { Args: { _cycle?: string }; Returns: Json }
