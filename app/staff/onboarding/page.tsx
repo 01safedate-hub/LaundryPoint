@@ -20,7 +20,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 
 export default async function Onboarding() {
   const { supabase, user, roles } = await requireRole(["super_admin", "admin", "secretary", "cashier", "delivery_agent", "commission_agent", "washer", "inspector", "cleaning_lead", "cleaner", "scheduler"]);
-  const s = await enforceStaffGate(supabase, { skipOnboarding: true });
+  const s = await enforceStaffGate(supabase, { skipOnboarding: true, skipTerms: true });
   if (!s) redirect("/account");
   const photoPath = s.profile?.photo_path ?? null;
   let photoUrl: string | null = null;
@@ -31,8 +31,7 @@ export default async function Onboarding() {
     ? await (supabase as any).rpc("my_agent_agreement_accepted")
     : { data: false };
 
-  const { data: iaMe } = roles.includes("delivery_agent") ? await supabase.rpc("ia_me") : { data: null };
-  const onTargetPay = iaMe != null;
+  const onCommission = roles.includes("delivery_agent");
 
   return (
     <main id="main" className="container-page max-w-3xl space-y-6 py-10">
@@ -45,22 +44,17 @@ export default async function Onboarding() {
         <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">The super admin asked for a change: {s.review_note}</p>
       )}
 
-      {onTargetPay ? (
-        <section aria-label="Your pay" className="card space-y-1 p-5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-mute">Your pay</p>
-          <p className="font-semibold">Monthly target pay (no basic salary)</p>
-          <p className="text-sm text-ink-soft">Hit your monthly target and you earn 35% to 40% of what your clients paid; miss it and you earn 15%. See <Link href="/staff/my-target" className="font-medium text-brand-dark underline">My monthly target</Link>.</p>
-        </section>
-      ) : (
-      <section aria-label="Your pay" className="card grid gap-4 p-5 sm:grid-cols-2">
-        <div><p className="text-xs font-semibold uppercase tracking-wide text-ink-mute">Basic salary</p>
-          <p className="mt-1 text-2xl font-bold">{s.base_salary_kobo != null ? naira(s.base_salary_kobo) : "To be set"}</p>
-          <p className="mt-1 text-xs text-ink-mute">Paid every month.</p></div>
-        <div><p className="text-xs font-semibold uppercase tracking-wide text-ink-mute">Target-met salary</p>
-          <p className="mt-1 text-2xl font-bold text-brand-dark">{s.target_salary_kobo != null ? naira(s.target_salary_kobo) : "To be set"}</p>
-          <p className="mt-1 text-xs text-ink-mute">Paid instead of the basic salary in a month the profit target is met. It starts only once the start-up costs have been recovered.</p></div>
+      <section aria-label="Your pay" className="card space-y-2 p-5">
+        <p className="text-xs font-semibold uppercase tracking-wide text-ink-mute">Your pay</p>
+        {s.salary_kobo != null && s.salary_kobo > 0 && (
+          <p className="text-sm text-ink-soft"><strong className="text-ink">Salary: {naira(s.salary_kobo)}</strong> a cycle (10th to the 9th). Full salary when the business closes the cycle in profit; half ({naira(Math.round(s.salary_kobo / 2))}) when it closes at a loss. At least 10% goes into your savings, paid to you in full when you leave.</p>
+        )}
+        {onCommission && (
+          <p className="text-sm text-ink-soft"><strong className="text-ink">Marketing agent commission:</strong> 30% to 40% of what your clients pay, rising with the clothes paid for in the cycle. No salary for this role. See <Link href="/staff/my-target" className="font-medium text-brand-dark underline">My commission</Link>.</p>
+        )}
+        {!onCommission && !(s.salary_kobo != null && s.salary_kobo > 0) && <p className="text-sm text-ink-soft">Your pay has not been set yet. The super admin will set it.</p>}
+        <p className="text-xs text-ink-mute">You will be asked to accept the pay terms before you start.</p>
       </section>
-      )}
 
       {roles.includes("commission_agent") && !locked && <AgentAgreement initiallyAccepted={agreementAccepted === true} />}
       {roles.includes("commission_agent") && s.onboarding_status === "submitted" && <AgentHubArrival />}

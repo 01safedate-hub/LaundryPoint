@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
+import { ThemeSync } from "@/components/theme/ThemeSync";
 
 export const dynamic = "force-dynamic";
 
@@ -17,5 +18,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function StaffRootLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <><ThemeSync />{children}</>;
 }

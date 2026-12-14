@@ -76,7 +76,7 @@ export function ProfitMonth({ initial }: { initial: PM | null }) {
             })}
           </ul>
         )}
-        <p className="mt-2 text-xs text-ink-mute">Salaries now: {n(data.salary_now_kobo)} a month for {data.salary_now_count} staff. This drops as you switch salaries off (Delivery agent pay → Stop old salary, or staff pay settings).</p>
+        <p className="mt-2 text-xs text-ink-mute">Salaries now: {n(data.salary_now_kobo)} a month for {data.salary_now_count} staff. Calendar-month view. Salaries are decided per cycle (10th to the 9th) in Profit and salaries.</p>
       </div>
 
       <div className="mt-5 overflow-x-auto">

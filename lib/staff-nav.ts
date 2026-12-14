@@ -40,13 +40,17 @@ export function buildStaffNav(roles: string[], supportAllowed: boolean): NavGrou
   if (has(roles, ["cashier", "secretary", "admin", "super_admin"])) cleaning.push({ href: "/staff/cleaning/invoices", label: "Cleaning bills", icon: "money" });
   if (has(roles, ["scheduler", "admin", "super_admin"])) cleaning.push({ href: "/staff/cleaning/settings", label: "Cleaning settings", icon: "settings" });
   if (has(roles, ["admin", "super_admin"])) cleaning.push({ href: "/staff/cleaning/report", label: "Cleaning report", icon: "overview" });
-  if (!washerOnly && !cleaningOnly) work.push({ href: "/staff/spending", label: "Spending", icon: "spending" });
+  const salaried = roles.some((r) => r !== "delivery_agent" && r !== "commission_agent");
+  if (salaried) work.push({ href: "/staff/company", label: "Company money", icon: "spending" });
   if (!washerOnly && !cleaningOnly && roles.some((r) => r !== "delivery_agent" && r !== "commission_agent")) work.push({ href: "/staff/count", label: "Count money", icon: "count" });
   if (supportAllowed) work.push({ href: "/staff/support", label: "Customer support", icon: "support" });
   const me: NavGroup["items"] = [
     { href: "/staff/onboarding", label: "My details", icon: "customers" },
-    { href: "/staff/savings", label: "My savings", icon: "money" },
+    ...(salaried ? [{ href: "/staff/savings", label: "My savings", icon: "money" as const }] : []),
+    { href: "/staff/terms", label: "Pay terms", icon: "record" },
+    { href: "/staff/suggestions", label: "Suggestion box", icon: "support" },
     { href: "/staff/guide", label: "Staff guide", icon: "guide" },
+    { href: "/staff/settings", label: "Settings", icon: "settings" },
   ];
   if (has(roles, ["admin", "super_admin"])) me.push({ href: "/staff/guide/progress", label: "Guide progress", icon: "reports" });
   const groups: NavGroup[] = [{ label: "My work", items: work }, ...(cleaning.length ? [{ label: "Cleaning", items: cleaning }] : []), { label: "Me", items: me }];

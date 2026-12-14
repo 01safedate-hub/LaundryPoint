@@ -3,6 +3,7 @@ import { Shell, type NavGroup } from "@/components/admin/Shell";
 import { requireRole } from "@/lib/roles";
 import { enforceStaffGate } from "@/lib/staff-gate";
 import { GuideRunner } from "@/components/guide/GuideRunner";
+import { ThemeSync } from "@/components/theme/ThemeSync";
 import { buildStaffNav, navHrefs } from "@/lib/staff-nav";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,7 @@ export const metadata: Metadata = { manifest: "/manifest/admin", appleWebApp: { 
 const GROUPS: NavGroup[] = [
   { label: "Business", items: [
     { href: "/admin", label: "Overview", icon: "overview", exact: true },
+    { href: "/admin/cycles", label: "Profit and salaries", icon: "money" },
     { href: "/admin/money", label: "Daily money", icon: "money" },
     { href: "/admin/expenses", label: "Expenses", icon: "expenses" },
     { href: "/admin/costs", label: "Start-up costs", icon: "costs" },
@@ -33,8 +35,8 @@ const GROUPS: NavGroup[] = [
   ] },
   { label: "People", items: [
     { href: "/admin/staff", label: "Staff and station assignments", icon: "staff" },
-    { href: "/admin/weekly", label: "Weekly team target", icon: "weekly" },
     { href: "/admin/savings", label: "Staff savings", icon: "money" },
+    { href: "/admin/suggestions", label: "Staff suggestions", icon: "support" },
     { href: "/staff/guide/progress", label: "Staff guide progress", icon: "guide" },
     { href: "/admin/customers", label: "Customers and growth", icon: "customers" },
     { href: "/admin/inhouse-agents", label: "Marketing agent pay", icon: "money" },
@@ -64,6 +66,7 @@ const GROUPS: NavGroup[] = [
     { href: "/admin/payments", label: "Online payments", icon: "money" },
     { href: "/admin/emails", label: "Email delivery", icon: "waitlist" },
     { href: "/admin/settings", label: "Settings", icon: "settings" },
+    { href: "/staff/settings", label: "Appearance (dark mode)", icon: "settings" },
   ] },
 ];
 
@@ -80,6 +83,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <Shell title="Super admin" name={name} groups={groups} customize={{ area: "admin", layout: p.nav?.admin ?? null }}
       extra={<GuideRunner kind="staff" hrefs={staffHrefs} roles={roles} initial={(p.tours?.staff ?? {}) as Record<string, unknown>} />}>
+      <ThemeSync />
       {children}
     </Shell>
   );

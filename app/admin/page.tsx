@@ -15,6 +15,8 @@ import { requireRole } from "@/lib/roles";
 import { MODE_LABEL, PURPOSE_LABEL, longDate } from "@/lib/money";
 import { naira } from "@/lib/format";
 import { resolveRange, type Dashboard } from "@/lib/dash";
+import { loadCompanyBoard } from "@/lib/company";
+import { CompanyBoard } from "@/components/staff/CompanyBoard";
 
 export const metadata = { title: "Overview" };
 
@@ -51,6 +53,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
     supabase.rpc("admin_debt_summary"),
     supabase.rpc("admin_profit_month", { _month: null as unknown as string }),
   ]);
+  const staffView = await loadCompanyBoard(supabase, null);
   const washed = { day: washedDay.data, week: washedWeek.data, month: washedMonth.data, all: washedAll.data } as unknown as Record<WashedBucket, WashedData | null>;
   const chart = { day: chartDay.data, week: chartWeek.data, month: chartMonth.data, all: chartAll.data } as unknown as Record<ChartBucket, ChartData | null>;
   const r = rec.data as unknown as Recovery | null;
@@ -103,6 +106,16 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
         <Link href="/admin/expenses?status=pending" className="block rounded-md border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-900">
           {d.now.pending_expenses} expense{d.now.pending_expenses === 1 ? "" : "s"} waiting for your approval. Review them now.
         </Link>
+      )}
+
+      {staffView.board && (
+        <section aria-labelledby="staff-view" className="space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="staff-view" className="text-lg font-semibold">What staff see: this cycle</h2>
+            <span className="text-sm"><Link href="/admin/cycles" className="font-semibold text-brand-dark underline">Profit and salaries</Link> · <Link href="/staff/company" className="underline">Open the staff view</Link></span>
+          </div>
+          <CompanyBoard board={staffView.board} proofs={staffView.proofs} compact base="/staff/company" />
+        </section>
       )}
 
       <ProfitMonth initial={(profit.data ?? null) as unknown as PM | null} />

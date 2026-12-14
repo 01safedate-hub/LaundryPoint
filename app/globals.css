@@ -16,10 +16,10 @@
   .container-page { @apply mx-auto w-full max-w-6xl px-4 sm:px-6; }
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-md px-5 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60; }
   .btn-primary { @apply btn bg-brand text-white hover:bg-brand-dark; }
-  .btn-secondary { @apply btn border border-line bg-white text-ink hover:bg-canvas; }
+  .btn-secondary { @apply btn border border-line text-ink hover:bg-canvas; background-color: rgb(var(--c-surface)); }
   .eyebrow { @apply text-xs font-semibold uppercase tracking-widest text-brand-dark; }
   .section { @apply py-16 sm:py-24; }
-  .card { @apply rounded-lg border border-line bg-white shadow-card; }
+  .card { @apply rounded-lg border border-line shadow-card; background-color: rgb(var(--c-surface)); }
 }
 
 @keyframes wa-in { from { opacity: 0; transform: translateY(8px) scale(.98); } }
@@ -60,3 +60,83 @@
 .guide-in { animation: guide-in .22s ease-out both; }
 [data-guide-active] { position: relative; z-index: 1; border-radius: .375rem; box-shadow: 0 0 0 2px #ea580c, 0 0 0 6px rgba(234, 88, 12, .18); transition: box-shadow .2s ease; }
 @media (prefers-reduced-motion: reduce) { .guide-in { animation: none; } }
+
+/* ------------------------------------------------------------------ Colour tokens and dark mode
+   Light values are the original palette. Dark mode applies only where the staff and admin layouts put
+   .theme-dark on <html> (components/theme/ThemeSync.tsx); the public website never gets it. */
+:root {
+  --c-ink: 15 23 42; --c-ink-soft: 51 65 85; --c-ink-mute: 100 116 139;
+  --c-line: 226 232 240; --c-canvas: 248 250 252;
+  --c-brand-dark: 194 65 12; --c-brand-tint: 255 247 237;
+  --c-surface: 255 255 255;
+}
+html.theme-dark {
+  color-scheme: dark;
+  --c-ink: 226 232 240; --c-ink-soft: 203 213 225; --c-ink-mute: 148 163 184;
+  --c-line: 51 65 85; --c-canvas: 2 6 23;
+  --c-brand-dark: 194 65 12; --c-brand-tint: 67 20 7;
+  --c-surface: 15 23 42;
+}
+html.theme-dark body { background-color: rgb(var(--c-canvas)); color: rgb(var(--c-ink)); }
+
+/* Surfaces: white panels become slate. White buttons with dark text (on the dark hero cards) stay white. */
+html.theme-dark .bg-white:not(.text-slate-950):not(.text-slate-900) { background-color: rgb(var(--c-surface)); }
+html.theme-dark .btn-secondary:hover { background-color: rgb(30 41 59); }
+html.theme-dark .bg-white\/95, html.theme-dark .bg-white\/90 { background-color: rgb(15 23 42 / .92); }
+html.theme-dark .bg-white\/80, html.theme-dark .bg-white\/70 { background-color: rgb(15 23 42 / .75); }
+html.theme-dark .bg-gray-50, html.theme-dark .bg-slate-50 { background-color: rgb(30 41 59 / .5); }
+html.theme-dark .bg-slate-100, html.theme-dark .bg-gray-100 { background-color: rgb(30 41 59); }
+html.theme-dark .bg-black\/5 { background-color: rgb(255 255 255 / .06); }
+html.theme-dark .bg-slate-950 { box-shadow: 0 0 0 1px rgb(51 65 85); }
+html.theme-dark .hover\:bg-canvas:hover { background-color: rgb(30 41 59 / .6); }
+
+/* Ink used as a fill (selected tabs, markers): ink is light in dark mode, so its text turns dark. */
+html.theme-dark .bg-ink { color: rgb(15 23 42); }
+html.theme-dark .bg-ink\/40 { background-color: rgb(0 0 0 / .6); }
+
+/* Text that was dark on white. */
+html.theme-dark .text-gray-900, html.theme-dark .text-slate-900:not(.bg-white) { color: rgb(var(--c-ink)); }
+html.theme-dark .text-slate-700, html.theme-dark .text-slate-600 { color: rgb(203 213 225); }
+html.theme-dark .text-slate-500 { color: rgb(148 163 184); }
+html.theme-dark .text-brand-dark { color: rgb(251 146 60); }
+html.theme-dark .fill-slate-900 { fill: rgb(var(--c-ink)); }
+
+/* Borders. */
+html.theme-dark .border-gray-200, html.theme-dark .border-gray-300,
+html.theme-dark .border-slate-200, html.theme-dark .border-slate-300 { border-color: rgb(var(--c-line)); }
+
+/* Status colours: light tints become see-through glows, dark text becomes light text. */
+html.theme-dark .bg-amber-50, html.theme-dark .bg-amber-50\/60, html.theme-dark .bg-amber-50\/70 { background-color: rgb(245 158 11 / .12); }
+html.theme-dark .bg-amber-100 { background-color: rgb(245 158 11 / .2); }
+html.theme-dark .bg-amber-200 { background-color: rgb(245 158 11 / .3); }
+html.theme-dark .text-amber-700, html.theme-dark .text-amber-800, html.theme-dark .text-amber-900, html.theme-dark .text-amber-950 { color: rgb(252 211 77); }
+html.theme-dark .border-amber-200, html.theme-dark .border-amber-300, html.theme-dark .divide-amber-200 > * + * { border-color: rgb(245 158 11 / .4); }
+
+html.theme-dark .bg-emerald-50 { background-color: rgb(16 185 129 / .12); }
+html.theme-dark .bg-emerald-100 { background-color: rgb(16 185 129 / .2); }
+html.theme-dark .text-emerald-600 { color: rgb(52 211 153); }
+html.theme-dark .text-emerald-700, html.theme-dark .text-emerald-800, html.theme-dark .text-emerald-900, html.theme-dark .text-emerald-950 { color: rgb(110 231 183); }
+html.theme-dark .border-emerald-200, html.theme-dark .border-emerald-300 { border-color: rgb(16 185 129 / .4); }
+
+html.theme-dark .bg-red-50 { background-color: rgb(239 68 68 / .12); }
+html.theme-dark .bg-red-100 { background-color: rgb(239 68 68 / .2); }
+html.theme-dark .text-red-700, html.theme-dark .text-red-800, html.theme-dark .text-red-900, html.theme-dark .text-red-950 { color: rgb(252 165 165); }
+html.theme-dark .border-red-200, html.theme-dark .border-red-300 { border-color: rgb(239 68 68 / .45); }
+
+html.theme-dark .bg-blue-50, html.theme-dark .bg-sky-50 { background-color: rgb(59 130 246 / .14); }
+html.theme-dark .text-blue-800, html.theme-dark .text-blue-900 { color: rgb(147 197 253); }
+html.theme-dark .text-sky-800, html.theme-dark .text-sky-900 { color: rgb(125 211 252); }
+html.theme-dark .border-blue-200 { border-color: rgb(59 130 246 / .4); }
+
+html.theme-dark .bg-orange-50 { background-color: rgb(249 115 22 / .12); }
+html.theme-dark .text-orange-600, html.theme-dark .text-orange-700, html.theme-dark .text-orange-800, html.theme-dark .text-orange-900 { color: rgb(253 186 116); }
+html.theme-dark .border-orange-300 { border-color: rgb(249 115 22 / .45); }
+
+/* Form fields without their own background. */
+html.theme-dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+html.theme-dark select, html.theme-dark textarea {
+  background-color: rgb(var(--c-surface)); color: rgb(var(--c-ink)); border-color: rgb(var(--c-line));
+}
+html.theme-dark input::placeholder, html.theme-dark textarea::placeholder { color: rgb(100 116 139); }
+html.theme-dark input[type="file"] { color: rgb(var(--c-ink-soft)); }
+html.theme-dark dialog { background-color: rgb(var(--c-surface)); color: rgb(var(--c-ink)); }

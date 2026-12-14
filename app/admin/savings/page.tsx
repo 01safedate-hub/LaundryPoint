@@ -23,7 +23,7 @@ export default async function SavingsPage() {
   if (error || !b) return <p role="alert" className="text-sm text-red-700">Savings could not be loaded. Please refresh.</p>;
 
   const done = new Set(b.months.map((m) => m.month.slice(0, 10)));
-  const months = [0, 1, 2].map((n) => prevMonth(b.this_month, n)).filter((m) => !done.has(m)).map((m) => ({ value: m, label: monthName(m) }));
+  const months = [0, 1, 2].map((n) => prevMonth(b.this_month, n)).filter((m) => !done.has(m) && m < "2026-12-01").map((m) => ({ value: m, label: monthName(m) }));
   // Everyone on an active salary who has not already left.
   const lines = b.staff.filter((s) => s.active && !(s.exit && (s.exit.kind === "dismissal" || s.exit.last_day < b.today)))
     .map((s) => ({ staff_id: s.staff_id, name: s.name, pct: s.pct, salary_kobo: s.salary_kobo ?? 0 }));
@@ -35,7 +35,7 @@ export default async function SavingsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Staff savings</h1>
-        <p className="mt-1 text-sm text-ink-soft">Each person saves 10%, 15% or 20% of their salary. Savings are paid out at the end of a resignation notice (at least two months), or straight away after a dismissal.</p>
+        <p className="mt-1 text-sm text-ink-soft">Each person saves 10%, 15% or 20% of the salary they receive (full or half). Savings are paid out at the end of a resignation notice (at least two months), or straight away after a dismissal.</p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -60,9 +60,9 @@ export default async function SavingsPage() {
       )}
 
       <section className="card p-5" aria-label="Confirm salaries">
-        <h2 className="text-lg font-semibold">Confirm this month&apos;s salaries</h2>
-        <p className="mb-3 mt-1 text-sm text-ink-soft">Do this once a month when you pay salaries. Check the amounts (they start at each person&apos;s basic salary), then confirm.</p>
-        <ConfirmSalaries months={months} lines={lines} />
+        <h2 className="text-lg font-semibold">Salaries and savings</h2>
+        <p className="mb-3 mt-1 text-sm text-ink-soft">From the cycle that started on 10 December 2026, savings are recorded automatically when you mark a cycle&apos;s salaries paid in <a href="/admin/cycles" className="font-semibold text-brand-dark underline">Profit and salaries</a>. Use the form below only for months before that which were never confirmed.</p>
+        {months.length > 0 ? <ConfirmSalaries months={months} lines={lines} /> : <p className="text-sm text-ink-soft">Nothing left to confirm from before the cycle system.</p>}
       </section>
 
       <section className="card p-5" aria-label="Everyone's savings">

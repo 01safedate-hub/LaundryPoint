@@ -3153,6 +3153,25 @@ export type Database = {
       }
     }
     Functions: {
+      accept_pay_terms: { Args: { _version: string }; Returns: undefined }
+      my_pay_terms: { Args: Record<PropertyKey, never>; Returns: Json }
+      company_board: { Args: { _cycle?: string }; Returns: Json }
+      my_suggestions: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_suggestions: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_cycles: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_cycle_close: { Args: { _cycle: string }; Returns: Json }
+      send_suggestion: {
+        Args: { _anonymous?: boolean; _body: string }
+        Returns: string
+      }
+      admin_cycle_mark_paid: {
+        Args: { _cycle: string; _reference: string }
+        Returns: Json
+      }
+      admin_answer_suggestion: {
+        Args: { _id: string; _reply: string; _status: string }
+        Returns: undefined
+      }
       staff_support_allowed: { Args: Record<PropertyKey, never>; Returns: boolean }
       staff_support_grant: { Args: { _user: string; _grant: boolean }; Returns: undefined }
       staff_support_permissions_list: { Args: Record<PropertyKey, never>; Returns: { user_id: string }[] }
