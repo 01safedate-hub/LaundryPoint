@@ -19,8 +19,8 @@ export default async function StaffPricesPage() {
         <p className="font-semibold">How to bring in a client</p>
         <ol className="mt-1 list-decimal space-y-1 pl-5">
           <li>Tell them the price using this calculator.</li>
-          <li>The client brings the clothes to the hub (or you bring them together). Bliss counts them and takes payment there.</li>
-          <li><strong>The client must give Bliss your name</strong> so they are recorded as your client. If they do not, the clothes will not count for you.</li>
+          <li>The client brings the clothes to the hub (or you bring them together). the secretary counts them and takes payment there.</li>
+          <li><strong>The client must give the secretary your name</strong> so they are recorded as your client. If they do not, the clothes will not count for you.</li>
         </ol>
       </div>
       {pl ? <PriceCalculator items={pl.items} promo={pl.promo} /> : <p className="card p-5 text-sm">Prices could not be loaded. Please refresh.</p>}

@@ -2,64 +2,72 @@ import { requireRole } from "@/lib/roles";
 import { naira } from "@/lib/format";
 import { longDate } from "@/lib/money";
 import type { IaMe } from "@/lib/inhouse";
-import { TargetPicker } from "@/components/staff/TargetPicker";
-import { TargetPayExplainer } from "@/components/staff/TargetPayExplainer";
+import { CommissionExplainer } from "@/components/staff/CommissionExplainer";
 
-export const metadata = { title: "My monthly target" };
+export const metadata = { title: "My commission" };
 export const dynamic = "force-dynamic";
 
-export default async function MyTargetPage() {
+const STATUS: Record<string, string> = { due: "Being paid", paid: "Paid", none: "Nothing earned", cancelled: "Cancelled" };
+
+export default async function MyCommissionPage() {
   const { supabase } = await requireRole(["delivery_agent"]);
   const { data, error } = await supabase.rpc("ia_me");
-  if (error) return <p role="alert" className="card p-4 text-sm text-red-700">Could not load your target. Please refresh.</p>;
+  if (error) return <p role="alert" className="card p-4 text-sm text-red-700">Could not load your commission. Please refresh.</p>;
   const me = data as unknown as IaMe | null;
   if (!me) {
     return (
       <div className="space-y-4">
-        <h1 className="text-2xl font-bold tracking-tight">My monthly target</h1>
-        <p className="card p-5 text-sm text-ink-soft">You are not on monthly target pay yet. The manager will switch you over; you will get an email when it is ready.</p>
+        <h1 className="text-2xl font-bold tracking-tight">My commission</h1>
+        <p className="card p-5 text-sm text-ink-soft">Your commission account is not active. Ask the super admin to check your marketing agent role.</p>
       </div>
     );
   }
   const p = me.period;
-  const target = me.target_units ?? me.min_target;
-  const pct = Math.min(100, Math.round((p.units / target) * 100));
-  const hit = p.units >= target;
+  const step = me.next_step;
+  const toNext = step ? Math.min(100, Math.round((me.units / step.units) * 100)) : 100;
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">My monthly target</h1>
-        <p className="mt-1 text-sm text-ink-soft">You are paid on what your clients pay each month, from the 10th to the 9th. Clothes count once the client has paid. Big items (duvets, curtains, suits, agbada, two-piece sets) count as 2.</p>
+        <h1 className="text-2xl font-bold tracking-tight">My commission</h1>
+        <p className="mt-1 text-sm text-ink-soft">This cycle: {longDate(p.start)} to {longDate(p.end)}{p.started ? ` · ${p.days_left} day${p.days_left === 1 ? "" : "s"} left` : " · starts soon"}. Clothes count once your client has paid.</p>
       </div>
 
-      {!me.target_set && (
-        <section className="card space-y-3 border-amber-300 bg-amber-50 p-5">
-          <p className="font-semibold text-amber-950">Set your target first. Until you do, your target is {me.min_target} clothes.</p>
-          <TargetPicker current={me.min_target} min={me.min_target} max={me.max_target} step={me.step} firstTime />
-        </section>
-      )}
-
-      <section className="card space-y-3 p-5">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <p className="text-sm text-ink-soft">{longDate(p.start)} to {longDate(p.end)}{p.started ? ` · ${p.days_left} day${p.days_left === 1 ? "" : "s"} left` : " · starts soon"}</p>
-            <p className="text-3xl font-bold">{p.units} <span className="text-lg font-medium text-ink-soft">of {target} clothes</span></p>
-          </div>
-          <p className={`rounded-full px-3 py-1 text-sm font-semibold ${hit ? "bg-emerald-100 text-emerald-800" : "bg-canvas text-ink-soft"}`}>{hit ? "Target reached" : `${Math.max(0, target - p.units)} to go`}</p>
+      <section className="card space-y-4 p-5" aria-label="This cycle">
+        <div className="grid gap-3 sm:grid-cols-4">
+          <Stat label="Clothes paid for" value={me.units.toLocaleString("en-NG")} sub={`${me.orders} order${me.orders === 1 ? "" : "s"}`} />
+          <Stat label="Your clients paid" value={naira(me.paid_kobo)} sub={me.adjust_kobo !== 0 ? `${me.adjust_kobo > 0 ? "+" : "−"}${naira(Math.abs(me.adjust_kobo))} corrections` : "this cycle"} />
+          <Stat label="Your rate now" value={`${me.pct}%`} sub={step ? `${step.pct}% at ${step.units.toLocaleString("en-NG")} clothes` : "Top rate"} />
+          <Stat label="Earned so far" value={naira(me.earned_kobo)} sub="if the cycle ended today" strong />
         </div>
-        <div className="h-3 overflow-hidden rounded-full bg-canvas" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><div className={`h-full ${hit ? "bg-emerald-500" : "bg-brand"}`} style={{ width: `${pct}%` }} /></div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-lg border border-line p-3"><p className="text-xs text-ink-soft">Your clients paid</p><p className="text-xl font-bold">{naira(p.revenue_kobo)}</p><p className="text-xs text-ink-mute">{p.orders} order{p.orders === 1 ? "" : "s"}</p></div>
-          <div className={`rounded-lg border p-3 ${hit ? "border-emerald-300" : "border-line"}`}><p className="text-xs text-ink-soft">If you hit the target ({me.pct}%)</p><p className="text-xl font-bold">{naira(p.pay_if_hit_kobo)}</p></div>
-          <div className={`rounded-lg border p-3 ${!hit ? "border-amber-300" : "border-line"}`}><p className="text-xs text-ink-soft">If you miss it ({me.miss_pct}%)</p><p className="text-xl font-bold">{naira(p.pay_if_missed_kobo)}</p></div>
+        <div>
+          <div className="flex justify-between text-sm"><span className="font-medium">{step ? `${step.needed.toLocaleString("en-NG")} more clothes to reach ${step.pct}%` : `You are on the top rate (${me.scale.max_pct}%)`}</span><span className="text-ink-mute">{toNext}%</span></div>
+          <div className="mt-1 h-3 overflow-hidden rounded-full bg-canvas" role="progressbar" aria-label="Progress to the next rate" aria-valuenow={toNext} aria-valuemin={0} aria-valuemax={100}><div className="h-full rounded-full bg-brand" style={{ width: `${toNext}%` }} /></div>
         </div>
-        <p className="text-xs text-ink-mute">Pay is worked out on the 10th and sent to the bank account in My details.</p>
+        <div className="rounded-lg border border-line bg-canvas p-4 text-sm">
+          <p className="font-semibold">Expected by {longDate(p.end)}: {naira(me.projection.earned_kobo)}</p>
+          <p className="mt-1 text-ink-soft">At your pace so far ({me.units.toLocaleString("en-NG")} clothes in {p.days_gone} of {p.days} days) you would reach about {me.projection.units.toLocaleString("en-NG")} clothes and {naira(me.projection.paid_kobo)} paid, at {me.projection.pct}%. Bring more clients to beat it.</p>
+        </div>
+        <p className="text-xs text-ink-mute">Commission is worked out on the 10th and sent to the bank account in My details.</p>
       </section>
 
-      <TargetPayExplainer target={target} pct={Number(me.pct)} missPct={Number(me.miss_pct)} />
+      <section className="card overflow-hidden" aria-labelledby="clients">
+        <h2 id="clients" className="border-b border-line p-4 text-lg font-semibold">My clients ({me.clients.length})</h2>
+        {me.clients.length === 0 ? <p className="p-5 text-sm text-ink-soft">No clients linked to you yet. When a client brings clothes to the hub, they give the secretary your name.</p> : (
+          <div className="overflow-x-auto"><table className="w-full text-left text-sm">
+            <thead><tr className="border-b border-line text-ink-soft"><th className="p-3">Client</th><th className="p-3">Orders</th><th className="p-3">Paid this cycle</th><th className="p-3">Still owing</th></tr></thead>
+            <tbody>{me.clients.map((c, i) => (
+              <tr key={i} className="border-b border-line last:border-0">
+                <td className="p-3"><span className="font-medium">{c.name ?? "Client"}</span><span className="block text-xs text-ink-mute">Yours since {longDate(c.since)}</span></td>
+                <td className="p-3 tabular-nums">{c.orders}</td>
+                <td className="p-3 tabular-nums">{naira(c.paid_kobo)}</td>
+                <td className={`p-3 tabular-nums ${c.owed_kobo > 0 ? "font-semibold text-red-700" : "text-ink-mute"}`}>{c.owed_kobo > 0 ? naira(c.owed_kobo) : "Nothing"}</td>
+              </tr>))}</tbody>
+          </table></div>
+        )}
+      </section>
 
-      <section className="card overflow-hidden">
-        <h2 className="border-b border-line p-4 text-lg font-semibold">Clients who have not paid yet ({me.unpaid.length})</h2>
+      <section className="card overflow-hidden" aria-labelledby="unpaid">
+        <h2 id="unpaid" className="border-b border-line p-4 text-lg font-semibold">Orders not paid yet ({me.unpaid.length})</h2>
         {me.unpaid.length === 0 ? <p className="p-5 text-sm text-ink-soft">None. Every order from your clients is paid.</p> : (
           <ul className="divide-y divide-line">{me.unpaid.map((u) => (
             <li key={u.order_no} className="flex flex-wrap justify-between gap-2 p-4 text-sm">
@@ -67,38 +75,63 @@ export default async function MyTargetPage() {
               <strong>{naira(u.due_kobo)} owed</strong>
             </li>))}</ul>
         )}
-        <p className="border-t border-line p-4 text-xs text-ink-mute">These clothes do not count until the client pays. Call them. You have {me.clients} client{me.clients === 1 ? "" : "s"} linked to you.</p>
+        <p className="border-t border-line p-4 text-xs text-ink-mute">These clothes do not count until the client pays. Call them.</p>
       </section>
 
-      {me.target_set && (
-        <section className="card space-y-3 p-5">
-          <h2 className="text-lg font-semibold">Change target</h2>
-          <p className="text-sm text-ink-soft">Current target: <strong>{me.target_units}</strong>{me.next_target_units ? ` · next month: ${me.next_target_units}` : ""}{me.target_since ? ` · since ${longDate(me.target_since)}` : ""}</p>
-          {me.can_change
-            ? <TargetPicker current={me.next_target_units ?? me.target_units ?? me.min_target} min={me.min_target} max={me.max_target} step={me.step} firstTime={false} />
-            : <p className="text-sm text-ink-soft">You can change your target 2 months after setting it, or after 1 month if you bring double your target.</p>}
+      <section className="card overflow-hidden" aria-labelledby="counted">
+        <h2 id="counted" className="border-b border-line p-4 text-lg font-semibold">Paid orders this cycle ({me.lines.length})</h2>
+        {me.lines.length === 0 ? <p className="p-5 text-sm text-ink-soft">No paid orders yet this cycle.</p> : (
+          <div className="overflow-x-auto"><table className="w-full text-left text-sm">
+            <thead><tr className="border-b border-line text-ink-soft"><th className="p-3">Order</th><th className="p-3">Client</th><th className="p-3">Paid on</th><th className="p-3">Clothes</th><th className="p-3">Amount paid</th></tr></thead>
+            <tbody>{me.lines.map((l) => (
+              <tr key={l.order_no} className="border-b border-line last:border-0"><td className="p-3">#{l.order_no}</td><td className="p-3">{l.client ?? "Client"}</td><td className="p-3">{longDate(l.paid_on)}</td><td className="p-3 tabular-nums">{l.units}</td><td className="p-3 tabular-nums">{naira(l.paid_kobo)}</td></tr>))}</tbody>
+          </table></div>
+        )}
+      </section>
+
+      {me.adjustments.length > 0 && (
+        <section className="card overflow-hidden" aria-labelledby="corrections">
+          <h2 id="corrections" className="border-b border-line p-4 text-lg font-semibold">Corrections to earlier payments</h2>
+          <ul className="divide-y divide-line">{me.adjustments.map((a) => (
+            <li key={a.order_no} className="flex flex-wrap justify-between gap-2 p-4 text-sm">
+              <span>Order #{a.order_no} · {a.client ?? "Client"} · counted in the cycle from {longDate(a.counted_in)}</span>
+              <strong className={a.diff_kobo < 0 ? "text-red-700" : "text-emerald-700"}>{a.diff_kobo > 0 ? "+" : "−"}{naira(Math.abs(a.diff_kobo))}</strong>
+            </li>))}</ul>
+          <p className="border-t border-line p-4 text-xs text-ink-mute">A refund, extra payment or cancelled order changed what the client paid. The difference is added to (or taken from) this cycle at your rate.</p>
         </section>
       )}
 
+      <CommissionExplainer scale={me.scale} />
+
       <section className="card overflow-x-auto p-4">
-        <h2 className="font-semibold">Past months</h2>
+        <h2 className="font-semibold">Past cycles</h2>
         <table className="mt-3 w-full text-left text-sm">
-          <thead><tr className="border-b border-line text-ink-soft"><th className="p-2">Month</th><th className="p-2">Clothes</th><th className="p-2">Clients paid</th><th className="p-2">Rate</th><th className="p-2">Your pay</th><th className="p-2">Status</th></tr></thead>
+          <thead><tr className="border-b border-line text-ink-soft"><th className="p-2">Cycle</th><th className="p-2">Clothes</th><th className="p-2">Clients paid</th><th className="p-2">Rate</th><th className="p-2">Commission</th><th className="p-2">Status</th></tr></thead>
           <tbody>
             {me.history.map((h) => (
               <tr key={h.period_start} className="border-b border-line">
                 <td className="p-2">{longDate(h.period_start)} – {longDate(h.period_end)}</td>
-                <td className="p-2">{h.units} / {h.target_units} {h.hit ? "✓" : ""}</td>
-                <td className="p-2">{naira(h.revenue_kobo)}</td>
+                <td className="p-2 tabular-nums">{h.units}</td>
+                <td className="p-2 tabular-nums">{naira(h.paid_kobo)}{h.adjust_kobo ? <span className="block text-xs text-ink-mute">{h.adjust_kobo > 0 ? "+" : "−"}{naira(Math.abs(h.adjust_kobo))} corrections</span> : null}</td>
                 <td className="p-2">{Number(h.pct)}%</td>
-                <td className="p-2 font-medium">{naira(h.pay_kobo)}</td>
-                <td className="p-2">{h.status === "due" ? "Being paid" : h.status === "paid" ? `Paid${h.reference ? ` · ${h.reference}` : ""}` : h.status === "none" ? "Nothing earned" : "Cancelled"}</td>
+                <td className="p-2 font-medium tabular-nums">{naira(h.pay_kobo)}</td>
+                <td className="p-2">{STATUS[h.status] ?? h.status}{h.status === "paid" && h.reference ? ` · ${h.reference}` : ""}</td>
               </tr>
             ))}
-            {me.history.length === 0 && <tr><td colSpan={6} className="p-4 text-ink-soft">Your first month closes on the 10th.</td></tr>}
+            {me.history.length === 0 && <tr><td colSpan={6} className="p-4 text-ink-soft">Your first cycle closes on {longDate(p.end)}; commission is worked out the next day.</td></tr>}
           </tbody>
         </table>
       </section>
+    </div>
+  );
+}
+
+function Stat({ label, value, sub, strong = false }: { label: string; value: string; sub: string; strong?: boolean }) {
+  return (
+    <div className={`rounded-lg border p-3 ${strong ? "border-brand/40 bg-brand-tint" : "border-line"}`}>
+      <p className="text-xs text-ink-soft">{label}</p>
+      <p className="mt-0.5 text-xl font-bold tabular-nums">{value}</p>
+      <p className="text-xs text-ink-mute">{sub}</p>
     </div>
   );
 }

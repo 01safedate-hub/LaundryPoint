@@ -34,7 +34,7 @@ export default async function Agents({ searchParams }: { searchParams: Promise<{
             const attempts = a.deliveries + a.failed_deliveries; const failRate = attempts ? Math.round((a.failed_deliveries / attempts) * 100) : 0;
             return <tr key={a.id}><th scope="row" className="p-3 text-left font-medium">{a.name}</th><td className="p-3 text-right tabular-nums">{a.pickups}</td><td className="p-3 text-right tabular-nums">{a.deliveries}</td><td className={`p-3 text-right tabular-nums ${a.failed_pickups ? "text-amber-700" : ""}`}>{a.failed_pickups}</td><td className={`p-3 text-right tabular-nums ${failRate >= 20 ? "text-red-700" : ""}`}>{a.failed_deliveries}{attempts ? ` (${failRate}%)` : ""}</td><td className="p-3 text-right tabular-nums">{a.avg_arrival_min ?? "–"}</td><td className="p-3 text-right tabular-nums">{a.avg_rating != null ? `${a.avg_rating} ★ (${a.ratings})` : "–"}</td></tr>;
           })}
-          {rows.length === 0 && <tr><td colSpan={7} className="p-5 text-ink-soft">No delivery agents yet. Invite one from Staff.</td></tr>}</tbody>
+          {rows.length === 0 && <tr><td colSpan={7} className="p-5 text-ink-soft">No marketing agents yet. Invite one from Staff.</td></tr>}</tbody>
         </table>
       </div>
     </div>

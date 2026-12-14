@@ -1,5 +1,5 @@
 export const STAFF_ROLES = [
-  { key: "delivery_agent", label: "Delivery agent", note: "Pickups and deliveries" },
+  { key: "delivery_agent", label: "Marketing agent", note: "Brings in clients, picks up and delivers for them. Commission only, no salary" },
   { key: "commission_agent", label: "Commission agent", note: "Bring in customers and earn tracked commissions" },
   { key: "cashier", label: "Cashier", note: "Counter, walk-ins, cash counts" },
   { key: "secretary", label: "Secretary", note: "Records expenses, checks and receives clothes" },
@@ -11,7 +11,7 @@ export const STAFF_ROLES = [
   { key: "admin", label: "Admin", note: "Runs daily operations" },
   { key: "super_admin", label: "Super admin", note: "Full control, approves expenses" },
 ] as const;
-/** Roles that may work without a hub station. Everyone else (desk staff, washers, delivery agents) needs one. Mirrors staff-admin. */
+/** Roles that may work without a hub station. Everyone else (desk staff, washers, marketing agents) needs one. Mirrors staff-admin. */
 export const STATION_OPTIONAL_ROLES = ["super_admin", "admin", "commission_agent", "inspector", "cleaning_lead", "cleaner", "scheduler"];
 export const needsStation = (roles: readonly string[]) => roles.some((r) => !STATION_OPTIONAL_ROLES.includes(r));
 export const ROLE_NAME: Record<string,string> = Object.fromEntries(STAFF_ROLES.map(r=>[r.key,r.label]));

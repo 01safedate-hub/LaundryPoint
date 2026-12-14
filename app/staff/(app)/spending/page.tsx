@@ -9,12 +9,15 @@ export const metadata = { title: "Spending" };
 type Item = {
   id: string; label: string; category: string | null; spent_on: string; status: "approved" | "voided";
   recorded_by: string; approved_by: string; amount_kobo: number | null; vendor: string | null; void_reason: string | null;
-  capital_setback_pct: number | null; target_setback_pct: number | null;
+  auto: boolean; decision_note: string | null;
   proofs: { id: string; kind: string; path: string }[];
 };
 
 export default async function Spending() {
-  const { supabase } = await requireRole(["super_admin", "admin", "secretary", "cashier", "delivery_agent"]);
+  const { supabase, roles } = await requireRole(["super_admin", "admin", "secretary", "cashier", "washer", "inspector", "cleaning_lead", "cleaner", "scheduler", "delivery_agent", "commission_agent"]);
+  if (!roles.some((r) => r !== "delivery_agent" && r !== "commission_agent")) {
+    return <p className="card p-5 text-sm text-ink-soft">Company spending is shown to salaried staff. As a marketing agent, your commission page shows everything about your pay.</p>;
+  }
   const { data } = await (supabase.rpc as unknown as (fn: string, args: object) => Promise<{ data: unknown }>)("expense_feed", { _limit: 50 });
   const items = (Array.isArray(data) ? data : []) as Item[];
 
@@ -45,13 +48,10 @@ export default async function Spending() {
                 {voided ? (
                   <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-800">Cancelled: {i.void_reason ?? "no reason given"}</p>
                 ) : (
-                  <p className="text-sm text-ink-soft">
-                    {i.target_setback_pct !== null && <>Took <strong>{i.target_setback_pct}%</strong> off this month&apos;s target. </>}
-                    {i.capital_setback_pct !== null && <>Equal to <strong>{i.capital_setback_pct}%</strong> of start-up costs.</>}
-                  </p>
+                  i.auto ? <p className="text-sm text-ink-soft">Recorded automatically (rent, salaries or agent pay).</p> : i.decision_note ? <p className="text-sm text-ink-soft">Note: {i.decision_note}</p> : null
                 )}
                 <ProofLinks proofs={proofs} />
-                <p className="text-xs text-ink-mute">Recorded by {i.recorded_by} · Approved by {i.approved_by}</p>
+                {!i.auto && <p className="text-xs text-ink-mute">Recorded by {i.recorded_by} · Approved by {i.approved_by}</p>}
               </li>
             );
           })}

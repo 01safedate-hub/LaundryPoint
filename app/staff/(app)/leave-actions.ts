@@ -23,7 +23,7 @@ function msg(error: { message?: string } | null, fallback: string): Result {
     staff_only: "Your account does not have a staff role.",
     not_authenticated: "Your session expired. Sign in again.",
     delivery_agent_only: "Your account role cannot request this shift swap.",
-    staff_role_not_eligible: "Shift swaps are available to delivery agents, cashiers and secretaries.",
+    staff_role_not_eligible: "Shift swaps are available to marketing agents, cashiers and secretaries.",
     not_allowed: "Your account is not active or is not permitted to request a shift swap.",
     invalid_target_staff: "Choose an active colleague with the same staff role.",
     invalid_target_station: "Choose a colleague assigned to your same station.",

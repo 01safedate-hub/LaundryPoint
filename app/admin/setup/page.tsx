@@ -38,7 +38,7 @@ export default async function SetupPage() {
     { ok: (items.count ?? 0) > 0 && (cats.count ?? 0) > 0, text: `Price list has items (${items.count ?? 0} items in ${cats.count ?? 0} categories)`, href: "/admin/prices" },
     { ok: Boolean(s.contact?.phone), text: "Contact phone number is set", href: "/admin/settings" },
     { ok: Boolean(s.whatsapp?.number), text: "WhatsApp number is set", href: "/admin/settings" },
-    { ok: withRole("delivery_agent") > 0, text: `At least one active delivery agent (${withRole("delivery_agent")})`, href: "/admin/staff" },
+    { ok: withRole("delivery_agent") > 0, text: `At least one active marketing agent (${withRole("delivery_agent")})`, href: "/admin/staff" },
     { ok: withRole("secretary") > 0, text: `At least one active secretary (${withRole("secretary")})`, href: "/admin/staff" },
     { ok: withRole("cashier") > 0, text: `At least one active cashier (${withRole("cashier")})`, href: "/admin/staff" },
     { ok: mp("online") && mp("cash"), text: "Online and cash money points exist", href: "/admin/points" },

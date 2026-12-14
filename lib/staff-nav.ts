@@ -20,7 +20,7 @@ export function buildStaffNav(roles: string[], supportAllowed: boolean): NavGrou
   if (roles.includes("secretary") || roles.includes("super_admin")) work.push({ href: "/staff/expenses", label: "Record expense", icon: "record" });
   if (has(roles, ["secretary", "admin", "super_admin"])) work.push({ href: "/staff/agent-verification", label: "Verify agents", icon: "customers" }, { href: "/staff/agent-dropoffs", label: "Agent drop-offs", icon: "receiving" });
   if (has(roles, ["delivery_agent", "commission_agent"])) work.push({ href: "/staff/jobs", label: "My jobs", icon: "jobs" }, { href: "/staff/prices", label: "Prices and calculator", icon: "money" });
-  if (roles.includes("delivery_agent")) work.push({ href: "/staff/my-target", label: "My monthly target", icon: "weekly" });
+  if (roles.includes("delivery_agent")) work.push({ href: "/staff/my-target", label: "My commission", icon: "money" });
   if (has(roles, ["delivery_agent", "commission_agent", "admin", "super_admin"])) work.push({ href: "/staff/referrals", label: "Referrals", icon: "customers" });
   if (has(roles, ["delivery_agent", "commission_agent"])) work.push({ href: "/staff/commissions", label: "My commissions", icon: "money" });
   if (has(roles, ["secretary", "admin", "super_admin"])) {

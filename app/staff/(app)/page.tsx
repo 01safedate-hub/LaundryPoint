@@ -4,7 +4,6 @@ import { naira } from "@/lib/format";
 import { longDate } from "@/lib/money";
 import { Ring } from "@/components/staff/Ring";
 import type { IaMe } from "@/lib/inhouse";
-import { TargetPayExplainer } from "@/components/staff/TargetPayExplainer";
 
 export const metadata = { title: "Staff home" };
 
@@ -21,8 +20,9 @@ export default async function StaffHome() {
   const { data } = await supabase.rpc("my_pay_overview");
   const { data: iaRaw } = roles.includes("delivery_agent") ? await supabase.rpc("ia_me") : { data: null };
   const ia = iaRaw as unknown as IaMe | null;
-  // Delivery agents on monthly target pay no longer see the old salary, profit target or team bonus.
-  const p = ia ? null : (data as unknown as Pay | null);
+  // Marketing agents earn commission only; their salary card shows only if they also hold a salaried role.
+  const salaried = roles.some((r) => r !== "delivery_agent" && r !== "commission_agent");
+  const p = salaried ? (data as unknown as Pay | null) : null;
   const { data: auth } = await supabase.auth.getUser();
   const { data: profile } = auth.user ? await supabase.from("staff_profiles").select("station_zone_id").eq("user_id", auth.user.id).maybeSingle() : { data: null };
   const { data: station } = profile?.station_zone_id ? await supabase.from("zones").select("name").eq("id", profile.station_zone_id).maybeSingle() : { data: null };
@@ -31,27 +31,26 @@ export default async function StaffHome() {
 
   const targetState = !p ? "" : !p.unlocked ? "Unlocks when the start-up costs are fully recovered." : p.month_pct == null ? "Your monthly target has not been set yet." : p.month_pct >= 100 ? "Reached. This is what you earn this month." : "Fill the ring to earn it this month.";
 
-  const iaTarget = ia ? ia.target_units ?? ia.min_target : 0;
-  const iaPct = ia ? Math.min(100, Math.round((ia.period.units / Math.max(1, iaTarget)) * 100)) : 0;
+  const iaStep = ia?.next_step ?? null;
+  const iaPct = ia ? (iaStep ? Math.min(100, Math.round((ia.units / iaStep.units) * 100)) : 100) : 0;
 
   return (
     <div className="space-y-8">
       {ia && (
-        <section aria-label="My monthly target" className="relative overflow-hidden rounded-2xl bg-slate-950 p-6 text-white shadow-xl sm:p-8">
+        <section aria-label="My commission" className="relative overflow-hidden rounded-2xl bg-slate-950 p-6 text-white shadow-xl sm:p-8">
           <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-orange-500/20 blur-3xl" />
           <div className="relative space-y-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-cyan-300">Delivery agent · monthly target pay{station?.name ? ` · ${station.name}` : ""}</p>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Hello, {first}</h1>
-            {!ia.target_set && <p className="rounded-lg bg-amber-400/20 p-3 text-sm text-amber-100">You have not set your monthly target yet. Until you do, it is {ia.min_target} clothes. <Link href="/staff/my-target" className="font-semibold underline">Set it now</Link></p>}
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-cyan-300">Marketing agent · commission{station?.name ? ` · ${station.name}` : ""}</p>
+            {!p && <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Hello, {first}</h1>}
             <p className="text-sm text-slate-300">{ia.period.started ? `${longDate(ia.period.start)} to ${longDate(ia.period.end)} · ${ia.period.days_left} day${ia.period.days_left === 1 ? "" : "s"} left` : `Starts ${longDate(ia.period.start)}`}</p>
-            <p className="text-4xl font-bold tabular-nums">{ia.period.units} <span className="text-lg font-medium text-slate-400">of {iaTarget} clothes</span></p>
-            <div className="h-3 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-valuenow={iaPct} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-orange-400" style={{ width: `${iaPct}%` }} /></div>
+            <p className="text-4xl font-bold tabular-nums">{ia.units.toLocaleString("en-NG")} <span className="text-lg font-medium text-slate-400">clothes paid for · {ia.pct}%</span></p>
+            <div className="h-3 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Progress to the next rate" aria-valuenow={iaPct} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-orange-400" style={{ width: `${iaPct}%` }} /></div>
+            <p className="text-sm text-slate-300">{iaStep ? `${iaStep.needed.toLocaleString("en-NG")} more clothes to reach ${iaStep.pct}%.` : "You are on the top rate."}</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-white/10 bg-white/5 p-4"><p className="text-xs uppercase tracking-widest text-orange-300">If you hit your target ({ia.pct}%)</p><p className="mt-1 text-2xl font-bold">{naira(ia.period.pay_if_hit_kobo)}</p></div>
-              <div className="rounded-xl border border-white/10 bg-white/5 p-4"><p className="text-xs uppercase tracking-widest text-slate-400">If you miss it ({ia.miss_pct}%)</p><p className="mt-1 text-2xl font-bold">{naira(ia.period.pay_if_missed_kobo)}</p></div>
+              <div className="rounded-xl border border-white/10 bg-white/5 p-4"><p className="text-xs uppercase tracking-widest text-orange-300">Earned so far</p><p className="mt-1 text-2xl font-bold tabular-nums">{naira(ia.earned_kobo)}</p><p className="text-xs text-slate-400">{ia.pct}% of {naira(ia.paid_kobo)} your clients paid</p></div>
+              <div className="rounded-xl border border-white/10 bg-white/5 p-4"><p className="text-xs uppercase tracking-widest text-slate-300">Expected by {longDate(ia.period.end)}</p><p className="mt-1 text-2xl font-bold tabular-nums">{naira(ia.projection.earned_kobo)}</p><p className="text-xs text-slate-400">At your pace so far</p></div>
             </div>
-            <TargetPayExplainer target={iaTarget} pct={Number(ia.pct)} missPct={Number(ia.miss_pct)} dark />
-            <Link href="/staff/my-target" className="inline-block rounded-md bg-white px-4 py-2 text-sm font-semibold text-slate-950">Open my target</Link>
+            <Link href="/staff/my-target" className="inline-block rounded-md bg-white px-4 py-2 text-sm font-semibold text-slate-950">Open my commission</Link>
           </div>
         </section>
       )}
@@ -114,12 +113,11 @@ export default async function StaffHome() {
       <div className="grid gap-4 sm:grid-cols-2">
         {canExpense && <Link href="/staff/expenses" className="card p-5 hover:bg-canvas"><h2 className="font-semibold">Record an expense</h2><p className="mt-1 text-sm text-ink-soft">Fuel, supplies, repairs. Proof is required.</p></Link>}
         {roles.includes("commission_agent") && <Link href="/staff/commissions" className="card p-5 hover:bg-canvas"><h2 className="font-semibold">My commissions</h2><p className="mt-1 text-sm text-ink-soft">Track earned commissions and payouts.</p></Link>}
-        {roles.includes("commission_agent") && <Link href="/staff/commissions" className="card p-5 hover:bg-canvas"><h2 className="font-semibold">My commissions</h2><p className="mt-1 text-sm text-ink-soft">Track earned commissions and payouts.</p></Link>}
         {roles.includes("delivery_agent") && <Link href="/staff/jobs" className="card p-5 hover:bg-canvas"><h2 className="font-semibold">Pickup jobs</h2><p className="mt-1 text-sm text-ink-soft">Your assigned pickups. Count, bill, and leave once paid.</p></Link>}
-        {(roles.includes("delivery_agent") || roles.includes("commission_agent")) && <Link href="/staff/prices" className="card p-5 hover:bg-canvas"><h2 className="font-semibold">Prices and calculator</h2><p className="mt-1 text-sm text-ink-soft">Search any item and work out what a client will pay. Then send them to the hub with your name.</p></Link>}
+        {(roles.includes("delivery_agent") || roles.includes("commission_agent")) && <Link href="/staff/prices" className="card p-5 hover:bg-canvas"><h2 className="font-semibold">Prices and calculator</h2><p className="mt-1 text-sm text-ink-soft">Search any item and work out what a client will pay. Then send them to the hub to give the secretary your name.</p></Link>}
         {roles.some((r) => ["secretary", "admin", "super_admin"].includes(r)) && <Link href="/staff/dispatch" className="card p-5 hover:bg-canvas"><h2 className="font-semibold">Dispatch</h2><p className="mt-1 text-sm text-ink-soft">Send an agent to paid bookings.</p></Link>}
         {roles.some((r) => ["secretary", "admin", "super_admin"].includes(r)) && <Link href="/staff/receiving" className="card p-5 hover:bg-canvas"><h2 className="font-semibold">Receiving</h2><p className="mt-1 text-sm text-ink-soft">Check what the agent brought, then mark it received.</p></Link>}
-        {!roles.includes("washer") && <Link href="/staff/spending" className="card p-5 hover:bg-canvas"><h2 className="font-semibold">Spending</h2><p className="mt-1 text-sm text-ink-soft">See what the business spent, with the proof.</p></Link>}
+        {salaried && <Link href="/staff/spending" className="card p-5 hover:bg-canvas"><h2 className="font-semibold">Spending</h2><p className="mt-1 text-sm text-ink-soft">See what the business spent, with the proof.</p></Link>}
         {roles.includes("washer") && <Link href="/staff/hub" className="card p-5 hover:bg-canvas"><h2 className="font-semibold">Wash queue</h2><p className="mt-1 text-sm text-ink-soft">View received orders, start washing, and mark completed orders ready.</p></Link>}
         {roles.some((r) => r !== "delivery_agent" && r !== "commission_agent" && r !== "washer") && <Link href="/staff/count" className="card p-5 hover:bg-canvas"><h2 className="font-semibold">Count money</h2><p className="mt-1 text-sm text-ink-soft">Enter what is in a drawer, POS or account at the end of the day.</p></Link>}
       </div>

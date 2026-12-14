@@ -52,7 +52,7 @@ export default async function Roster() {
 
       <section className="space-y-3"><h2 className="text-lg font-semibold">Weekly patterns</h2>
         {agents.map((a) => <TemplateEditor key={a.id} staffId={a.id} name={a.name} templates={(tpls ?? []).filter((t) => t.staff_id === a.id).map((t) => ({ weekday: t.weekday, starts_at: t.starts_at, ends_at: t.ends_at, active: t.active }))} />)}
-        {agents.length === 0 && <p className="card p-5 text-sm text-ink-soft">No delivery agents yet.</p>}
+        {agents.length === 0 && <p className="card p-5 text-sm text-ink-soft">No marketing agents yet.</p>}
         <GenerateShifts />
       </section>
 

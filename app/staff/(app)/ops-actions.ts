@@ -66,7 +66,7 @@ export async function assignDelivery(orderId: string, agentId: string): Promise<
   const { error } = await supabase.rpc("assign_delivery_agent", { _order: orderId, _agent: agentId });
   if (error) return { ok: false, message: friendlyError(error.message) };
   revalidatePath("/staff/dispatch");
-  return { ok: true, message: "Delivery agent assigned. The customer has been told." };
+  return { ok: true, message: "Agent assigned. The customer has been told." };
 }
 
 export async function redispatch(orderId: string): Promise<R> {

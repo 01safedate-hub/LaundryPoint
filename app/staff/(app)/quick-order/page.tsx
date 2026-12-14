@@ -38,7 +38,7 @@ export default async function QuickOrderPage() {
         <h1 className="text-2xl font-bold tracking-tight">Quick orders</h1>
       </div>
       <div className="rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-        New quick orders are switched off. Clients now bring their clothes to the hub, where Bliss counts them, and they give Bliss your name. Use <Link href="/staff/prices" className="font-semibold underline">Prices and calculator</Link> to tell clients what they will pay. You can still finish your open quick orders below.
+        New quick orders are switched off. Clients now bring their clothes to the hub, where the secretary counts them, and they give the secretary your name. Use <Link href="/staff/prices" className="font-semibold underline">Prices and calculator</Link> to tell clients what they will pay. You can still finish your open quick orders below.
       </div>
       {quickOn !== true ? null : allowed !== true ? (
         <p role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">Quick orders open once your account is verified at the hub. Ask the secretary.</p>
