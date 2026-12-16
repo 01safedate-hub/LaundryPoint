@@ -15,7 +15,15 @@ export default async function NotificationsPage() {
   ]);
   const staff = (roles ?? []).length > 0;
   const unread = (data ?? []).filter((n) => !n.read_at).length;
-  const href = (n: NonNullable<typeof data>[number]) => (!n.order_id ? null : n.kind === "job" ? `/staff/jobs/${n.order_id}` : staff ? null : `/orders/${n.order_id}`);
+  const href = (n: NonNullable<typeof data>[number]) => {
+    if (n.order_id) return n.kind === "job" ? `/staff/jobs/${n.order_id}` : staff ? null : `/orders/${n.order_id}`;
+    if (!staff) return null;
+    const t = n.title ?? "";
+    if (n.kind === "salary") return t.startsWith("Salary paid") ? "/staff/savings" : "/staff/company";
+    if (n.kind === "target") return "/staff/my-target";
+    if (n.kind === "staff") return t.startsWith("New staff suggestion") ? "/admin/suggestions" : t.startsWith("Reply to your suggestion") ? "/staff/suggestions" : null;
+    return null;
+  };
   return (
     <main id="main" className="container-page max-w-2xl space-y-6 py-10">
       <Link href={staff ? "/staff" : "/orders"} className="text-sm font-medium text-ink-soft hover:text-ink">&larr; Back</Link>

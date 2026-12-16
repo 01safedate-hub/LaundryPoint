@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/roles";
 import { naira } from "@/lib/format";
 import { WithdrawCommission, type Wallet } from "@/components/staff/WithdrawCommission";
@@ -5,7 +6,8 @@ export const metadata={title:"My commissions"}; export const dynamic="force-dyna
 const money=(v:number)=>naira(Number(v)||0);
 const day=(v:string)=>new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Lagos",day:"numeric",month:"short",year:"numeric"}).format(new Date(v));
 export default async function MyCommissions(){
- const {supabase,user}=await requireRole(["commission_agent", "delivery_agent"]);
+ const {supabase,user,roles}=await requireRole(["commission_agent", "delivery_agent"]);
+ if(!roles.includes("commission_agent")) redirect("/staff/my-target");
  const [{data:commissions},{data:payouts},{data:holds},{data:wallet}]=await Promise.all([
   supabase.from("commissions").select("id,order_id,order_sequence,rate,basis_kobo,amount_kobo,status,created_at").eq("agent_id",user.id).order("created_at",{ascending:false}).limit(200),
   supabase.from("commission_payouts").select("id,period_start,period_end,amount_kobo,gross_kobo,running_costs_kobo,status,payment_method,payment_reference,paid_at").eq("agent_id",user.id).order("created_at",{ascending:false}).limit(100),

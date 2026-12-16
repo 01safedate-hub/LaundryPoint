@@ -45,7 +45,7 @@ export function CompanyBoard({ board: b, proofs, base = "/staff/company", compac
       </section>
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Money in and costs">
-        <Tile label="What the company made" value={naira(b.company_revenue_kobo)} sub={`Clients paid ${naira(b.revenue_kobo)}${b.commission_kobo ? `, less ${naira(b.commission_kobo)} marketing agent commission` : ""}. ${b.clothes.toLocaleString("en-NG")} clothes paid for.`} tone="good" />
+        <Tile label="What the company made" value={naira(b.company_revenue_kobo)} sub={`Clients paid ${naira(b.revenue_kobo)}${b.commission_kobo ? `, less ${naira(b.commission_kobo)} agent commission (marketing and external agents)` : ""}. ${b.clothes.toLocaleString("en-NG")} clothes paid for.`} tone="good" />
         <Tile label="Rent saving" value={naira(b.rent_kobo)} sub={`${naira(b.rent_per_day_kobo)} recorded as an expense every day toward the shop rent${b.closed ? "" : `, ${b.rent_days?.length ?? 0} day${(b.rent_days?.length ?? 0) === 1 ? "" : "s"} so far`}.${b.admin && b.rent_full_kobo ? ` (${naira(b.rent_full_kobo)} for the full cycle; staff do not see this total.)` : ""}`} />
         <Tile label={`Salaries (${b.headcount} staff)`} value={naira(b.salary_full_kobo)} sub={`Counted in full from day one. At a loss: ${naira(b.salary_half_kobo)}.`} />
         <Tile label="Other expenses" value={naira(b.expenses_kobo)} sub={`${b.expenses.length} approved, each with its receipt`} />
