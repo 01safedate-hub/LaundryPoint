@@ -8,6 +8,16 @@ export const metadata = { title: "My commission" };
 export const dynamic = "force-dynamic";
 
 const STATUS: Record<string, string> = { due: "Being paid", paid: "Paid", none: "Nothing earned", cancelled: "Cancelled" };
+const PHASE: Record<string, { label: string; cls: string }> = {
+  full: { label: "Full rate", cls: "bg-emerald-100 text-emerald-900" },
+  half: { label: "Half rate", cls: "bg-amber-100 text-amber-900" },
+  ended: { label: "Ended", cls: "bg-canvas text-ink-mute" },
+  old: { label: "Old rate", cls: "bg-canvas text-ink-soft" },
+};
+function Phase({ p }: { p: string }) {
+  const x = PHASE[p] ?? PHASE.ended;
+  return <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${x.cls}`}>{x.label}</span>;
+}
 
 export default async function MyCommissionPage() {
   const { supabase } = await requireRole(["delivery_agent"]);
@@ -35,8 +45,8 @@ export default async function MyCommissionPage() {
       <section className="card space-y-4 p-5" aria-label="This cycle">
         <div className="grid gap-3 sm:grid-cols-4">
           <Stat label="Clothes paid for" value={me.units.toLocaleString("en-NG")} sub={`${me.orders} order${me.orders === 1 ? "" : "s"}`} />
-          <Stat label="Your clients paid" value={naira(me.paid_kobo)} sub={me.adjust_kobo !== 0 ? `${me.adjust_kobo > 0 ? "+" : "−"}${naira(Math.abs(me.adjust_kobo))} corrections` : "this cycle"} />
-          <Stat label="Your rate now" value={`${me.pct}%`} sub={step ? `${step.pct}% at ${step.units.toLocaleString("en-NG")} clothes` : "Top rate"} />
+          <Stat label="Your clients paid" value={naira(me.paid_kobo + me.subs_paid_kobo)} sub={me.subs_paid_kobo > 0 ? `incl. ${naira(me.subs_paid_kobo)} subscriptions` : me.adjust_kobo !== 0 ? `${me.adjust_kobo > 0 ? "+" : "−"}${naira(Math.abs(me.adjust_kobo))} corrections` : "this cycle"} />
+          <Stat label="Your rate now" value={`${me.pct}%`} sub={step ? `${step.pct}% at ${step.units.toLocaleString("en-NG")} clothes · half for older clients` : "Top rate · half for older clients"} />
           <Stat label="Earned so far" value={naira(me.earned_kobo)} sub="if the cycle ended today" strong />
         </div>
         <div>
@@ -45,7 +55,7 @@ export default async function MyCommissionPage() {
         </div>
         <div className="rounded-lg border border-line bg-canvas p-4 text-sm">
           <p className="font-semibold">Expected by {longDate(p.end)}: {naira(me.projection.earned_kobo)}</p>
-          <p className="mt-1 text-ink-soft">At your pace so far ({me.units.toLocaleString("en-NG")} clothes in {p.days_gone} of {p.days} days) you would reach about {me.projection.units.toLocaleString("en-NG")} clothes and {naira(me.projection.paid_kobo)} paid, at {me.projection.pct}%. Bring more clients to beat it.</p>
+          <p className="mt-1 text-ink-soft">At your pace so far ({me.units.toLocaleString("en-NG")} clothes in {p.days_gone} of {p.days} days) you would reach about {me.projection.units.toLocaleString("en-NG")} clothes, at {me.projection.pct}%. New clients pay you the full rate for {me.rules.full_months} months, so bring more to beat it.</p>
         </div>
         <p className="text-xs text-ink-mute">Commission is worked out on the 10th and sent to the bank account in My details.</p>
       </section>
@@ -54,12 +64,14 @@ export default async function MyCommissionPage() {
         <h2 id="clients" className="border-b border-line p-4 text-lg font-semibold">My clients ({me.clients.length})</h2>
         {me.clients.length === 0 ? <p className="p-5 text-sm text-ink-soft">No clients linked to you yet. When a client brings clothes to the hub, they give the secretary your name.</p> : (
           <div className="overflow-x-auto"><table className="w-full text-left text-sm">
-            <thead><tr className="border-b border-line text-ink-soft"><th className="p-3">Client</th><th className="p-3">Orders</th><th className="p-3">Paid this cycle</th><th className="p-3">Still owing</th></tr></thead>
+            <thead><tr className="border-b border-line text-ink-soft"><th className="p-3">Client</th><th className="p-3">Rate</th><th className="p-3">Orders</th><th className="p-3">Paid this cycle</th><th className="p-3">You earn</th><th className="p-3">Still owing</th></tr></thead>
             <tbody>{me.clients.map((c, i) => (
               <tr key={i} className="border-b border-line last:border-0">
-                <td className="p-3"><span className="font-medium">{c.name ?? "Client"}</span><span className="block text-xs text-ink-mute">Yours since {longDate(c.since)}</span></td>
+                <td className="p-3"><span className="font-medium">{c.name ?? "Client"}</span>{c.subscribed && <span className="ml-1 text-xs text-brand-dark">· subscriber</span>}<span className="block text-xs text-ink-mute">Yours since {longDate(c.since.slice(0, 10))}</span></td>
+                <td className="p-3"><Phase p={c.phase} /><span className="block text-xs text-ink-mute">{c.phase === "full" ? `Full until ${longDate(c.full_until)}` : c.phase === "half" ? `Half until ${longDate(c.ends_on)}` : `Ended ${longDate(c.ends_on)}`}</span></td>
                 <td className="p-3 tabular-nums">{c.orders}</td>
                 <td className="p-3 tabular-nums">{naira(c.paid_kobo)}</td>
+                <td className="p-3 font-semibold tabular-nums">{naira(c.earned_kobo)}</td>
                 <td className={`p-3 tabular-nums ${c.owed_kobo > 0 ? "font-semibold text-red-700" : "text-ink-mute"}`}>{c.owed_kobo > 0 ? naira(c.owed_kobo) : "Nothing"}</td>
               </tr>))}</tbody>
           </table></div>
@@ -82,12 +94,25 @@ export default async function MyCommissionPage() {
         <h2 id="counted" className="border-b border-line p-4 text-lg font-semibold">Paid orders this cycle ({me.lines.length})</h2>
         {me.lines.length === 0 ? <p className="p-5 text-sm text-ink-soft">No paid orders yet this cycle.</p> : (
           <div className="overflow-x-auto"><table className="w-full text-left text-sm">
-            <thead><tr className="border-b border-line text-ink-soft"><th className="p-3">Order</th><th className="p-3">Client</th><th className="p-3">Paid on</th><th className="p-3">Clothes</th><th className="p-3">Amount paid</th></tr></thead>
+            <thead><tr className="border-b border-line text-ink-soft"><th className="p-3">Order</th><th className="p-3">Client</th><th className="p-3">Paid on</th><th className="p-3">Clothes</th><th className="p-3">Amount paid</th><th className="p-3">Rate</th><th className="p-3">You earn</th></tr></thead>
             <tbody>{me.lines.map((l) => (
-              <tr key={l.order_no} className="border-b border-line last:border-0"><td className="p-3">#{l.order_no}</td><td className="p-3">{l.client ?? "Client"}</td><td className="p-3">{longDate(l.paid_on)}</td><td className="p-3 tabular-nums">{l.units}</td><td className="p-3 tabular-nums">{naira(l.paid_kobo)}</td></tr>))}</tbody>
+              <tr key={l.order_no} className="border-b border-line last:border-0"><td className="p-3">#{l.order_no}</td><td className="p-3">{l.client ?? "Client"}</td><td className="p-3">{longDate(l.paid_on)}</td><td className="p-3 tabular-nums">{l.units}</td><td className="p-3 tabular-nums">{naira(l.paid_kobo)}</td><td className="p-3 tabular-nums">{Number(l.rate_pct)}% <Phase p={l.phase} /></td><td className="p-3 font-semibold tabular-nums">{naira(l.earned_kobo)}</td></tr>))}</tbody>
           </table></div>
         )}
+        <p className="border-t border-line p-4 text-xs text-ink-mute">The rate on each order goes up as your clothes total grows this cycle. Orders paid before {longDate(me.rules.rules_from)} keep the old {me.rules.legacy_pct}% rate.</p>
       </section>
+
+      {me.subs.length > 0 && (
+        <section className="card overflow-hidden" aria-labelledby="subs">
+          <h2 id="subs" className="border-b border-line p-4 text-lg font-semibold">Subscription payments this cycle ({me.subs.length})</h2>
+          <ul className="divide-y divide-line">{me.subs.map((s, i) => (
+            <li key={i} className="flex flex-wrap justify-between gap-2 p-4 text-sm">
+              <span><strong>{s.client ?? "Client"}</strong> · {longDate(s.paid_on)} · paid {naira(s.amount_kobo)} · {Number(s.rate_pct)}%</span>
+              <strong>{naira(s.earned_kobo)}</strong>
+            </li>))}</ul>
+          <p className="border-t border-line p-4 text-xs text-ink-mute">{me.rules.sub_first_pct}% in the first {me.rules.sub_first_months} months of a subscription, then {me.rules.sub_later_pct}%, until the client&apos;s month 12.</p>
+        </section>
+      )}
 
       {me.adjustments.length > 0 && (
         <section className="card overflow-hidden" aria-labelledby="corrections">
@@ -95,13 +120,13 @@ export default async function MyCommissionPage() {
           <ul className="divide-y divide-line">{me.adjustments.map((a) => (
             <li key={a.order_no} className="flex flex-wrap justify-between gap-2 p-4 text-sm">
               <span>Order #{a.order_no} · {a.client ?? "Client"} · counted in the cycle from {longDate(a.counted_in)}</span>
-              <strong className={a.diff_kobo < 0 ? "text-red-700" : "text-emerald-700"}>{a.diff_kobo > 0 ? "+" : "−"}{naira(Math.abs(a.diff_kobo))}</strong>
+              <strong className={a.diff_kobo < 0 ? "text-red-700" : "text-emerald-700"}>{a.diff_kobo > 0 ? "+" : "−"}{naira(Math.abs(a.diff_kobo))} paid · {a.earned_kobo >= 0 ? "+" : "−"}{naira(Math.abs(a.earned_kobo))} at {Number(a.rate_pct)}%</strong>
             </li>))}</ul>
-          <p className="border-t border-line p-4 text-xs text-ink-mute">A refund, extra payment or cancelled order changed what the client paid. The difference is added to (or taken from) this cycle at your rate.</p>
+          <p className="border-t border-line p-4 text-xs text-ink-mute">A refund, extra payment or cancelled order changed what the client paid. The difference is added to (or taken from) this cycle at the rate that order was paid at.</p>
         </section>
       )}
 
-      <CommissionExplainer scale={me.scale} />
+      <CommissionExplainer scale={me.scale} rules={me.rules} />
 
       <section className="card overflow-x-auto p-4">
         <h2 className="font-semibold">Past cycles</h2>

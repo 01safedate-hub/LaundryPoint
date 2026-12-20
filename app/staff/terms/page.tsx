@@ -4,13 +4,13 @@ import { requireRole } from "@/lib/roles";
 import { naira } from "@/lib/format";
 import { longDate } from "@/lib/money";
 import { ALL_STAFF } from "@/lib/staff-roles";
-import { scaleRows, type IaScale } from "@/lib/inhouse";
+import { DEFAULT_RULES, scaleRows, type IaRules, type IaScale } from "@/lib/inhouse";
 import { AcceptPayTerms } from "@/components/staff/AcceptPayTerms";
 
 export const metadata = { title: "Pay terms" };
 export const dynamic = "force-dynamic";
 
-type Terms = { version: string; kinds: ("salary" | "commission")[]; accepted_at: string | null; needed: boolean; salary_kobo: number | null; savings_pct: number; loss_pct: number; rent_day_kobo: number; scale: IaScale };
+type Terms = { version: string; kinds: ("salary" | "commission")[]; accepted_at: string | null; needed: boolean; salary_kobo: number | null; savings_pct: number; loss_pct: number; rent_day_kobo: number; scale: IaScale; rules?: IaRules };
 
 export default async function PayTermsPage() {
   const { supabase } = await requireRole([...ALL_STAFF]);
@@ -19,6 +19,7 @@ export default async function PayTermsPage() {
   if (error || !t) redirect("/staff");
   const salary = t.kinds.includes("salary");
   const commission = t.kinds.includes("commission");
+  const r = { ...DEFAULT_RULES, ...(t.rules ?? {}) };
   const half = t.salary_kobo != null ? Math.round((t.salary_kobo * (100 - t.loss_pct)) / 100) : null;
   return (
     <main id="main" className="container-page max-w-3xl space-y-6 py-10">
@@ -47,11 +48,14 @@ export default async function PayTermsPage() {
           <h2 id="commission-terms" className="text-lg font-semibold">Marketing agent commission</h2>
           <ol className="list-decimal space-y-2 pl-5 text-sm text-ink-soft">
             <li>As a marketing agent you are paid <strong className="text-ink">commission only, no salary</strong>. {salary ? "Your salary above is for your other job and is separate." : ""}</li>
-            <li>You bring clients and pick up and deliver for them. A client is yours when they give the secretary your name; they stay yours for 12 months.</li>
-            <li>Commission is a share of what your clients <strong className="text-ink">actually paid</strong> for their clothes, counted in the cycle the order is paid off. Short payments mean less commission. Later corrections (refunds, extra payments, cancellations) are added or taken off in the next cycle, with a note.</li>
-            <li>Your rate depends on the clothes your clients paid for in the cycle (big items count as 2):</li>
+            <li>You bring clients and pick up and deliver for them. A client is yours when they give the secretary your name, for 12 months from that day.</li>
+            <li>Commission is a share of what your clients <strong className="text-ink">actually paid</strong> for their clothes, counted in the cycle the order is paid off. Short payments mean less commission. Later corrections (refunds, extra payments, cancellations) are added or taken off in the next cycle at the rate that order was paid at, with a note.</li>
+            <li>Your rate depends on the clothes all your clients paid for in the cycle (big items count as 2): <strong className="text-ink">under 100 clothes 20%; 100 to 199 clothes 30%; from 200 clothes the rate rises by 1% for every 50 clothes, up to 40% at 700 clothes or more.</strong></li>
+            <li><strong className="text-ink">Full rate for {r.full_months} months, then half.</strong> Orders a client places in their first {r.full_months} months with you earn your full rate. Orders from month {r.full_months + 1} to month 12 earn half your rate. After 12 months you earn nothing more from that client.</li>
+            <li><strong className="text-ink">Subscriptions:</strong> {r.sub_first_pct}% of each subscription payment in the first {r.sub_first_months} months of the subscription, then {r.sub_later_pct}%, until the client&apos;s month 12. Subscriptions do not count toward your clothes total.</li>
+            <li>These rules apply to payments from {longDate(r.rules_from)}. Orders paid before then keep the {r.legacy_pct}% they were earned at.</li>
           </ol>
-          <div className="flex flex-wrap gap-2 text-sm">{scaleRows(t.scale).map((r) => <span key={r.label} className="rounded-full border border-line px-3 py-1"><span className="text-ink-soft">{r.label}:</span> <strong>{r.pct}%</strong></span>)}</div>
+          <div className="flex flex-wrap gap-2 text-sm">{scaleRows(t.scale).map((x) => <span key={x.label} className="rounded-full border border-line px-3 py-1"><span className="text-ink-soft">{x.label}:</span> <strong>{x.pct}%</strong></span>)}</div>
           <p className="text-sm text-ink-soft">Commission is worked out on the 10th and paid to the bank account in My details. Track it in <strong className="text-ink">My commission</strong>.</p>
         </section>
       )}

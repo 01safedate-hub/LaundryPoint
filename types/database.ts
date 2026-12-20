@@ -3448,7 +3448,7 @@ export type Database = {
       agent_quick_order_cancel: { Args: { _order: string; _reason: string }; Returns: undefined }
       agent_quick_order_finish: { Args: { _choice: string; _note: string; _order: string }; Returns: Json }
       agent_quick_order_start: { Args: { _accuracy: number; _address: string; _customer: string; _lat: number; _lng: number; _notes: string }; Returns: Json }
-      confirm_order_payment: { Args: { _mode: string; _money_point: string; _note: string; _order: string }; Returns: Json }
+      confirm_order_payment: { Args: { _mode: string; _money_point: string; _note: string; _order: string; _paid_kobo?: number; _reason?: string }; Returns: Json }
       desk_pay_later: { Args: { _order: string; _reason: string }; Returns: undefined }
       pay_later_bank: { Args: never; Returns: Json }
       quick_order_gate: { Args: never; Returns: boolean }

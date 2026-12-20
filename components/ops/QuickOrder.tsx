@@ -209,8 +209,14 @@ export function PayLaterPanel({ orderId, amountKobo, reason, claim, takenBy, sin
   const [mode, setMode] = useState<"cash" | "transfer" | "pos">(claim ? "transfer" : "cash");
   const [point, setPoint] = useState(claim && defaultPoint && points.some((p) => p.id === defaultPoint) ? defaultPoint : points[0]?.id ?? "");
   const [note, setNote] = useState(claim?.sender ?? "");
+  const [received, setReceived] = useState(String(amountKobo / 100));
+  const [shortReason, setShortReason] = useState("");
+  const [why, setWhy] = useState("");
   const [busy, msg, run] = useRun();
   const due = naira(amountKobo);
+  const receivedKobo = Math.round(Number(received.replace(/[^0-9.]/g, "")) * 100);
+  const isShort = received.trim() !== "" && Number.isFinite(receivedKobo) && receivedKobo < amountKobo;
+  const tooMuch = Number.isFinite(receivedKobo) && receivedKobo > amountKobo;
   return (
     <section className="space-y-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-5 text-amber-950" data-guide="pay-later-panel">
       <h2 className="text-lg font-bold">Not paid yet: {due}</h2>
@@ -223,15 +229,39 @@ export function PayLaterPanel({ orderId, amountKobo, reason, claim, takenBy, sin
         points.length === 0 ? <p role="alert" className="text-sm">No money point is set up yet.</p> : (
           <form className="space-y-3 rounded-lg border border-amber-300 bg-white p-4 text-ink" onSubmit={(e) => {
             e.preventDefault();
-            if (!window.confirm(`Confirm ${due} (${mode}) has really arrived?`)) return;
-            void run("pay", () => confirmPayLater(orderId, mode, point, note));
+            if (tooMuch) return;
+            const got = isShort ? naira(receivedKobo) : due;
+            if (!window.confirm(isShort ? `Record ${got} (${mode}) received, ${naira(amountKobo - receivedKobo)} less than the bill?` : `Confirm ${due} (${mode}) has really arrived?`)) return;
+            void run("pay", () => confirmPayLater(orderId, mode, point, note, isShort ? { receivedKobo, reason: shortReason, why } : undefined));
           }}>
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="How they paid">
               {(["transfer", "cash", "pos"] as const).map((m) => <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={`rounded-md border px-4 py-2 text-sm ${mode === m ? "border-brand bg-brand-tint font-semibold text-brand-dark" : "border-line"}`}>{m === "cash" ? "Cash" : m === "transfer" ? "Bank transfer" : "POS card"}</button>)}
             </div>
             <div><label htmlFor="plmp" className={labelCls}>Money went into</label><select id="plmp" value={point} onChange={(e) => setPoint(e.target.value)} className={inputCls}>{points.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
             {mode !== "cash" && <div><label htmlFor="pln" className={labelCls}>{mode === "transfer" ? "Sender name or transfer reference" : "POS receipt number"}</label><input id="pln" value={note} onChange={(e) => setNote(e.target.value)} required minLength={3} maxLength={200} className={inputCls} /></div>}
-            <button className="btn-primary" disabled={!!busy || !point}>{busy ? "Recording" : `Confirm ${due} received`}</button>
+            <div>
+              <label htmlFor="plamt" className={labelCls}>Amount received (₦)</label>
+              <input id="plamt" inputMode="decimal" value={received} onChange={(e) => setReceived(e.target.value)} required className={inputCls} aria-describedby="plamt-help" />
+              <p id="plamt-help" className="mt-1 text-xs text-ink-mute">Change this only if the customer paid less than {due}.</p>
+              {tooMuch && <p role="alert" className="mt-1 text-sm text-red-700">This is more than the bill ({due}).</p>}
+            </div>
+            {isShort && (
+              <div className="space-y-2 rounded-md border border-red-200 bg-red-50 p-3 text-red-900">
+                <p className="text-sm font-semibold">{naira(amountKobo - receivedKobo)} short. This is recorded as a short payment and the super admin is told.</p>
+                <div><label htmlFor="plwhy" className={labelCls}>Why did they pay less?</label>
+                  <select id="plwhy" value={shortReason} onChange={(e) => setShortReason(e.target.value)} required className={inputCls}>
+                    <option value="">Choose a reason</option>
+                    <option value="agreed_discount">We agreed a discount</option>
+                    <option value="refused_price">Customer refused the price</option>
+                    <option value="damaged_or_stained">Item damaged or stained</option>
+                    <option value="missing_item">Item missing</option>
+                    <option value="late">Order was late</option>
+                    <option value="other">Other</option>
+                  </select></div>
+                <div><label htmlFor="plwhy2" className={labelCls}>What happened</label><input id="plwhy2" value={why} onChange={(e) => setWhy(e.target.value)} required minLength={5} maxLength={150} placeholder="For example: paid 6,000, will not pay the rest" className={inputCls} /></div>
+              </div>
+            )}
+            <button className="btn-primary" disabled={!!busy || !point || tooMuch || (isShort && (!shortReason || why.trim().length < 5))}>{busy ? "Recording" : `Confirm ${isShort ? naira(receivedKobo) : due} received`}</button>
           </form>
         )
       ) : <p className="text-sm">A cashier, secretary or admin confirms the payment.</p>}

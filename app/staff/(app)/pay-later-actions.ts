@@ -105,16 +105,33 @@ export async function deskMarkPayLater(orderId: string, reason: string): Promise
   return { ok: true, message: "Saved as pay later. The clothes can be washed but not released until paid." };
 }
 
-export async function confirmPayLater(orderId: string, mode: "cash" | "transfer" | "pos", moneyPoint: string, note: string): Promise<R> {
+const SHORT_REASONS = ["refused_price", "damaged_or_stained", "missing_item", "late", "agreed_discount", "other"];
+
+/** short: what the customer actually handed over when it is less than the bill, with the reason. */
+export async function confirmPayLater(orderId: string, mode: "cash" | "transfer" | "pos", moneyPoint: string, note: string,
+  short?: { receivedKobo: number; reason: string; why: string }): Promise<R> {
   const { supabase } = await requireRole([...MONEY]);
   if (!["cash", "transfer", "pos"].includes(mode)) return { ok: false, message: "Choose how the customer paid." };
   if (!moneyPoint) return { ok: false, message: "Choose where the money went." };
-  const { error } = await supabase.rpc("confirm_order_payment", { _order: orderId, _mode: mode, _money_point: moneyPoint, _note: note.trim().slice(0, 200) });
-  if (error) return { ok: false, message: friendlyError(error.message) };
+  let fullNote = note.trim();
+  if (short) {
+    if (!Number.isFinite(short.receivedKobo) || short.receivedKobo < 0) return { ok: false, message: "Type the amount the customer actually paid." };
+    if (!SHORT_REASONS.includes(short.reason)) return { ok: false, message: "Choose why the customer paid less." };
+    if (short.why.trim().length < 5) return { ok: false, message: "Explain what happened (at least 5 characters)." };
+    fullNote = [fullNote, short.why.trim()].filter(Boolean).join(" · ");
+  }
+  const { error } = await supabase.rpc("confirm_order_payment", {
+    _order: orderId, _mode: mode, _money_point: moneyPoint, _note: fullNote.slice(0, 200),
+    ...(short ? { _paid_kobo: Math.round(short.receivedKobo), _reason: short.reason } : {}),
+  });
+  if (error) {
+    if (error.message.includes("invalid_amount")) return { ok: false, message: "The amount received must be more than 0 and not more than the bill (and must cover any delivery fare)." };
+    return { ok: false, message: friendlyError(error.message) };
+  }
   refresh(orderId);
   revalidatePath("/staff/walkin");
   revalidatePath("/staff/dispatch");
-  return { ok: true, message: "Payment recorded. The order can now be released or delivered." };
+  return { ok: true, message: short ? "Payment recorded as a short payment. The super admin has been told. The order can now be released or delivered." : "Payment recorded. The order can now be released or delivered." };
 }
 
 export async function cancelUnpaidOrder(orderId: string, reason: string): Promise<{ ok: boolean; message: string }> {
