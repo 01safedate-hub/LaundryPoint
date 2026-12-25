@@ -10,7 +10,7 @@ export const metadata = { title: "Profit and salaries" };
 export const dynamic = "force-dynamic";
 
 type Line = { user_id: string; name: string; job_title: string | null; full_kobo: number; pct: number; due_kobo: number; savings_pct: number; savings_kobo: number; take_home_kobo: number; bank: string | null; paid_at: string | null; reference: string | null };
-type Due = { user_id: string; name: string | null; period_start: string; period_end: string; units: number; pct: number; revenue_kobo: number; adjust_kobo: number; pay_kobo: number; status: string; bank: string | null };
+type Due = { user_id: string; name: string | null; period_start: string; period_end: string; units: number; pct: number; revenue_kobo: number; adjust_kobo: number; pay_kobo: number; status: string; bank: string | null; requested_at: string | null; can_request: boolean };
 type Cycle = { cycle_start: string; cycle_end: string; revenue_kobo: number; rent_kobo: number; salary_full_kobo: number; commission_kobo: number; expenses_kobo: number;
   profit_kobo: number; result: "profit" | "loss"; salary_pct: number; salary_due_kobo: number; headcount: number; closed_at: string; salaries_paid_at: string | null; reference: string | null; lines: Line[] | null };
 type Data = {
@@ -72,7 +72,7 @@ export default async function CyclesPage() {
       <section className="card overflow-hidden" aria-label="Commission to pay">
         <div className="border-b border-line p-4">
           <h2 className="text-lg font-semibold">Marketing agent commission to pay {commissionDue.length > 0 && <span className="text-brand-dark">· {naira(commissionDue.reduce((n, c) => n + Number(c.pay_kobo), 0))}</span>}</h2>
-          <p className="text-sm text-ink-soft">Worked out on the 10th for the cycle that just ended. Pay each agent, type the transfer reference and tap Mark paid: they are emailed and it is recorded as an expense.</p>
+          <p className="text-sm text-ink-soft">Worked out on the 10th for the cycle that just ended. Agents request their money first. Then pay them, type the transfer reference and tap Mark paid: they are emailed and it is recorded as an expense.</p>
         </div>
         {commissionDue.length === 0 ? <p className="p-5 text-sm text-ink-soft">No commission waiting to be paid.</p> : (
           <ul className="divide-y divide-line">{commissionDue.map((c) => (
@@ -82,7 +82,7 @@ export default async function CyclesPage() {
                   <span className="block text-ink-soft">{c.bank ?? "Bank details missing in staff profile"}</span></span>
                 <strong className="text-lg tabular-nums">{naira(Number(c.pay_kobo))}</strong>
               </div>
-              <MonthPaidControls userId={c.user_id} period={c.period_start} />
+              <MonthPaidControls userId={c.user_id} period={c.period_start} requestedAt={c.requested_at} canRequest={c.can_request} />
             </li>))}</ul>
         )}
       </section>

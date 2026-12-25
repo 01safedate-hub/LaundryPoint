@@ -2,7 +2,7 @@ import { requireRole } from "@/lib/roles";
 import { naira } from "@/lib/format";
 import { longDate } from "@/lib/money";
 import { scaleRows, type IaScale } from "@/lib/inhouse";
-import { MonthPaidControls } from "@/components/admin/InhouseAgentTools";
+import { MonthPaidControls, ReferrerForm, RemoveReferral } from "@/components/admin/InhouseAgentTools";
 
 export const metadata = { title: "Marketing agent pay" };
 export const dynamic = "force-dynamic";
@@ -13,14 +13,16 @@ type Agent = {
 };
 type Due = {
   user_id: string; name: string | null; period_start: string; period_end: string; units: number; pct: number;
-  revenue_kobo: number; adjust_kobo: number; pay_kobo: number; status: string; paid_at: string | null; reference: string | null; bank: string | null;
+  revenue_kobo: number; adjust_kobo: number; pay_kobo: number; status: string; paid_at: string | null; reference: string | null; bank: string | null; requested_at: string | null; can_request: boolean;
 };
 type Overview = { period_start: string; period_end: string; scale: IaScale; agents: Agent[]; due: Due[] };
 
 const OTHER: Record<string, string> = { washer: "washer", secretary: "secretary", cashier: "cashier", admin: "admin", super_admin: "super admin" };
 
 export default async function MarketingAgentPayPage() {
-  const { supabase } = await requireRole(["super_admin", "admin"]);
+  const { supabase, roles } = await requireRole(["super_admin", "admin"]);
+  const { data: refData } = await supabase.rpc("admin_ia_referrals");
+  const refs = (refData ?? { referrals: [], new_agents: [] }) as unknown as { referrals: { recruit_id: string; recruit: string; referrer: string; starts: string | null; ends: string | null }[]; new_agents: { id: string; name: string | null }[] };
   const { data, error } = await supabase.rpc("admin_ia_overview");
   const o = data as unknown as Overview | null;
   if (error || !o) return <p role="alert" className="card p-4 text-sm text-red-700">Could not load marketing agent pay. Please refresh.</p>;
@@ -55,9 +57,22 @@ export default async function MarketingAgentPayPage() {
                   <span className="block text-ink-soft">{d.bank ?? "Bank details missing in staff profile"}</span></span>
                 <strong className="text-lg">{naira(Number(d.pay_kobo))}</strong>
               </div>
-              <MonthPaidControls userId={d.user_id} period={d.period_start} />
+              <MonthPaidControls userId={d.user_id} period={d.period_start} requestedAt={d.requested_at} canRequest={d.can_request} />
             </li>))}</ul>
         )}
+      </section>
+
+      <section className="card space-y-3 p-4" aria-labelledby="referrals">
+        <h2 id="referrals" className="text-lg font-semibold">Agents bringing agents</h2>
+        <p className="text-sm text-ink-soft">The agent who brought a new agent gets 5% of the new agent&apos;s commission for 30 days from the new agent&apos;s first paid order. It comes out of the new agent&apos;s commission, so it costs the company nothing extra.</p>
+        {refs.referrals.length > 0 && <ul className="divide-y divide-line text-sm">{refs.referrals.map((x) => (
+          <li key={x.recruit_id} className="flex flex-wrap justify-between gap-2 py-2">
+            <span><strong>{x.referrer}</strong> brought <strong>{x.recruit}</strong><span className="block text-xs text-ink-mute">{x.starts && x.ends ? `${longDate(x.starts)} to ${longDate(x.ends)}` : "Starts at their first paid order"}</span></span>
+            {roles.includes("super_admin") && <RemoveReferral recruit={x.recruit_id} />}
+          </li>))}</ul>}
+        {roles.includes("super_admin") && (refs.new_agents.length > 0
+          ? <ReferrerForm newAgents={refs.new_agents} agents={o.agents.map((a) => ({ id: a.id, name: a.name }))} />
+          : <p className="text-sm text-ink-mute">No new agents to record. A new agent appears here once you give them the Marketing agent role.</p>)}
       </section>
 
       <section className="card overflow-hidden" aria-labelledby="agents">

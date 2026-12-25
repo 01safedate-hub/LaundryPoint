@@ -54,9 +54,12 @@ export default async function PayTermsPage() {
             <li><strong className="text-ink">Full rate for {r.full_months} months, then half.</strong> Orders a client places in their first {r.full_months} months with you earn your full rate. Orders from month {r.full_months + 1} to month 12 earn half your rate. After 12 months you earn nothing more from that client.</li>
             <li><strong className="text-ink">Subscriptions:</strong> {r.sub_first_pct}% of each subscription payment in the first {r.sub_first_months} months of the subscription, then {r.sub_later_pct}%, until the client&apos;s month 12. Subscriptions do not count toward your clothes total.</li>
             <li>These rules apply to payments from {longDate(r.rules_from)}. Orders paid before then keep the {r.legacy_pct}% they were earned at.</li>
+            <li><strong className="text-ink">Packaging and stain removal fees are not commission.</strong> They are company charges, so you earn nothing on them.</li>
+            <li><strong className="text-ink">Withdrawals:</strong> a cycle&apos;s commission becomes available on the 10th. You request it in My commission, and the super admin pays it to your bank account.</li>
+            <li><strong className="text-ink">Bringing another agent:</strong> if you bring a new marketing agent and the super admin records it, you get 5% of that agent&apos;s commission for 30 days from their first paid order. If you are the new agent, that 5% comes out of your commission. It does not apply to people who were your own clients, and only for agents you bring directly.</li>
           </ol>
           <div className="flex flex-wrap gap-2 text-sm">{scaleRows(t.scale).map((x) => <span key={x.label} className="rounded-full border border-line px-3 py-1"><span className="text-ink-soft">{x.label}:</span> <strong>{x.pct}%</strong></span>)}</div>
-          <p className="text-sm text-ink-soft">Commission is worked out on the 10th and paid to the bank account in My details. Track it in <strong className="text-ink">My commission</strong>.</p>
+          <p className="text-sm text-ink-soft">Commission is worked out on the 10th and paid to the bank account in My details when you request it. Track it in <strong className="text-ink">My commission</strong>.</p>
         </section>
       )}
 

@@ -15,3 +15,11 @@ export async function markMonthPaid(userId: string, period: string, reference: s
   refresh();
   return { ok: true, message: cancel ? "Cancelled." : "Marked as paid. The agent has been emailed and it is recorded as an expense." };
 }
+
+export async function setReferrer(recruit: string, referrer: string | null): Promise<R> {
+  const { supabase } = await requireRole(["super_admin"]);
+  const { error } = await supabase.rpc("admin_ia_set_referrer", { _recruit: recruit, _referrer: referrer });
+  if (error) return { ok: false, message: iaError(error.message) };
+  refresh();
+  return { ok: true, message: referrer ? "Referral saved." : "Referral removed." };
+}

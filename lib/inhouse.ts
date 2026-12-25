@@ -6,7 +6,7 @@ export const DEFAULT_RULES: IaRules = { rules_from: "2026-12-20", legacy_pct: 30
 
 export type IaPeriodRow = {
   period_start: string; period_end: string; units: number; paid_kobo: number; adjust_kobo: number; orders: number;
-  pct: number; pay_kobo: number; status: string; paid_at: string | null; reference: string | null;
+  pct: number; pay_kobo: number; status: string; requested_at: string | null; paid_at: string | null; reference: string | null;
 };
 export type IaPhase = "full" | "half" | "old";
 export type IaLine = { order_no: number; client: string | null; paid_on: string; units: number; paid_kobo: number; rate_pct: number; earned_kobo: number; phase: IaPhase };
@@ -25,11 +25,20 @@ export type IaMe = {
   lines: IaLine[]; subs: IaSub[]; adjustments: IaAdjustment[]; clients: IaClient[];
   unpaid: { order_no: number; client: string | null; status: string; due_kobo: number }[];
   history: IaPeriodRow[];
+  referral_in_kobo: number; referral_out_kobo: number; referred_by: string | null;
+  recruits: { name: string | null; starts: string | null; ends: string | null; earned_kobo: number }[];
 };
 
 const MESSAGES: Record<string, string> = {
   targets_removed: "Targets are no longer used. Your rate now goes up automatically with the clothes your clients pay for.",
   reference_required: "Type the transfer reference (at least 3 characters).",
+  not_requested: "The agent has not requested this money yet.",
+  nothing_to_withdraw: "There is nothing to withdraw right now.",
+  bank_missing: "Add your bank details in My details first.",
+  referral_paid: "Money has already been shared for this referral, so it cannot be removed.",
+  referral_invalid: "Choose two different active agents who did not bring each other.",
+  referral_exists: "This agent already has someone recorded as bringing them.",
+  referral_not_new: "Referrals apply to new agents only, recorded before their first cycle closes.",
   wrong_state: "This payment has already been handled. Refresh the page.",
   not_allowed: "You are not allowed to do this.",
 };

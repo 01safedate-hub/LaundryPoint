@@ -238,7 +238,7 @@ export const STAFF_CHAPTERS: GuideChapter[] = [
           "We use what the client actually paid. If they pay less than the bill, you earn on what they paid. Later refunds or extra payments show as corrections on your next cycle.",
           "My commission shows your clothes, rate, how many more clothes to the next rate, what you have earned so far and can expect by the end of the cycle, each client (full or half rate, until when, what they paid and what you earn from them, what they owe), each order's rate, subscription payments and every past cycle.",
         ],
-        tip: "Commission is worked out on the 10th. You get an email, and another when it has been paid." },
+        tip: "Commission is worked out on the 10th. Tap Withdraw in My commission to request it. You get an email when it has been paid." },
       { id: "bring", title: "Bringing clients", href: "/staff/prices",
         body: ["Use Prices and calculator to show a client what they will pay. Then send them to the hub with their clothes."],
         points: [

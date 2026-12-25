@@ -2,12 +2,13 @@ import { requireRole } from "@/lib/roles";
 import { naira } from "@/lib/format";
 import { longDate } from "@/lib/money";
 import type { IaMe } from "@/lib/inhouse";
+import { WithdrawButton } from "@/components/staff/WithdrawButton";
 import { CommissionExplainer } from "@/components/staff/CommissionExplainer";
 
 export const metadata = { title: "My commission" };
 export const dynamic = "force-dynamic";
 
-const STATUS: Record<string, string> = { due: "Being paid", paid: "Paid", none: "Nothing earned", cancelled: "Cancelled" };
+const STATUS: Record<string, string> = { due: "Ready to withdraw", paid: "Paid", none: "Nothing earned", cancelled: "Cancelled" };
 const PHASE: Record<string, { label: string; cls: string }> = {
   full: { label: "Full rate", cls: "bg-emerald-100 text-emerald-900" },
   half: { label: "Half rate", cls: "bg-amber-100 text-amber-900" },
@@ -35,12 +36,32 @@ export default async function MyCommissionPage() {
   const p = me.period;
   const step = me.next_step;
   const toNext = step ? Math.min(100, Math.round((me.units / step.units) * 100)) : 100;
+  const due = me.history.filter((h) => h.status === "due");
+  const available = due.filter((h) => !h.requested_at).reduce((s, h) => s + Number(h.pay_kobo), 0);
+  const requested = due.filter((h) => h.requested_at).reduce((s, h) => s + Number(h.pay_kobo), 0);
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">My commission</h1>
         <p className="mt-1 text-sm text-ink-soft">This cycle: {longDate(p.start)} to {longDate(p.end)}{p.started ? ` · ${p.days_left} day${p.days_left === 1 ? "" : "s"} left` : " · starts soon"}. Clothes count once your client has paid.</p>
       </div>
+
+      <section className="card space-y-2 p-5" aria-label="Withdraw">
+        <h2 className="text-lg font-semibold">Money to withdraw</h2>
+        <p className="text-2xl font-bold tabular-nums">{naira(available)}</p>
+        {requested > 0 && <p className="text-sm font-medium text-emerald-700">{naira(requested)} requested and waiting to be paid.</p>}
+        {available > 0 ? <WithdrawButton amount={naira(available)} /> : <p className="text-sm text-ink-soft">A cycle&apos;s commission becomes available on the 10th, after the cycle ends.</p>}
+      </section>
+
+      {(me.recruits.length > 0 || me.referred_by) && (
+        <section className="card space-y-2 p-5 text-sm" aria-label="Agent referrals">
+          <h2 className="text-lg font-semibold">Agent referrals</h2>
+          {me.referred_by && <p className="text-ink-soft">{me.referred_by} brought you, and gets 5% of your commission for 30 days from your first paid order{me.referral_out_kobo > 0 ? ` (${naira(me.referral_out_kobo)} this cycle, already taken off the figure below)` : ""}.</p>}
+          {me.recruits.map((x, i) => (
+            <p key={i}><strong>{x.name}</strong> · {x.starts && x.ends ? `${longDate(x.starts)} to ${longDate(x.ends)}` : "starts at their first paid order"} · you earn <strong>{naira(x.earned_kobo)}</strong></p>
+          ))}
+        </section>
+      )}
 
       <section className="card space-y-4 p-5" aria-label="This cycle">
         <div className="grid gap-3 sm:grid-cols-4">
@@ -57,7 +78,7 @@ export default async function MyCommissionPage() {
           <p className="font-semibold">Expected by {longDate(p.end)}: {naira(me.projection.earned_kobo)}</p>
           <p className="mt-1 text-ink-soft">At your pace so far ({me.units.toLocaleString("en-NG")} clothes in {p.days_gone} of {p.days} days) you would reach about {me.projection.units.toLocaleString("en-NG")} clothes, at {me.projection.pct}%. New clients pay you the full rate for {me.rules.full_months} months, so bring more to beat it.</p>
         </div>
-        <p className="text-xs text-ink-mute">Commission is worked out on the 10th and sent to the bank account in My details.</p>
+        <p className="text-xs text-ink-mute">Commission is worked out on the 10th. Then tap Withdraw and it is paid to the bank account in My details.</p>
       </section>
 
       <section className="card overflow-hidden" aria-labelledby="clients">
@@ -140,7 +161,7 @@ export default async function MyCommissionPage() {
                 <td className="p-2 tabular-nums">{naira(h.paid_kobo)}{h.adjust_kobo ? <span className="block text-xs text-ink-mute">{h.adjust_kobo > 0 ? "+" : "−"}{naira(Math.abs(h.adjust_kobo))} corrections</span> : null}</td>
                 <td className="p-2">{Number(h.pct)}%</td>
                 <td className="p-2 font-medium tabular-nums">{naira(h.pay_kobo)}</td>
-                <td className="p-2">{STATUS[h.status] ?? h.status}{h.status === "paid" && h.reference ? ` · ${h.reference}` : ""}</td>
+                <td className="p-2">{h.status === "due" && h.requested_at ? "Requested" : STATUS[h.status] ?? h.status}{h.status === "paid" && h.reference ? ` · ${h.reference}` : ""}</td>
               </tr>
             ))}
             {me.history.length === 0 && <tr><td colSpan={6} className="p-4 text-ink-soft">Your first cycle closes on {longDate(p.end)}; commission is worked out the next day.</td></tr>}

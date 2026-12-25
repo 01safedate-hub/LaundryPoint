@@ -3459,6 +3459,9 @@ export type Database = {
       agent_quick_order_finish: { Args: { _choice: string; _note: string; _order: string }; Returns: Json }
       agent_quick_order_start: { Args: { _accuracy: number; _address: string; _customer: string; _lat: number; _lng: number; _notes: string }; Returns: Json }
       add_stain_charge: { Args: { _order: string; _item: string; _level: string; _charged_kobo: number; _reason?: string; _mode?: string; _money_point?: string; _ref_note?: string; _chemical?: string }; Returns: Json }
+      ia_request_withdrawal: { Args: never; Returns: Json }
+      admin_ia_set_referrer: { Args: { _recruit: string; _referrer: string | null }; Returns: undefined }
+      admin_ia_referrals: { Args: never; Returns: Json }
       stain_chemicals: { Args: never; Returns: { id: string; name: string }[] }
       inv_save_item: { Args: { _id: string | null; _group: string; _name: string; _description: string; _charged: boolean; _photos: string[] }; Returns: string }
       inv_add_batch: { Args: { _item: string; _quantity: string; _cost_kobo: number; _bought_on: string; _money_point: string }; Returns: string }
