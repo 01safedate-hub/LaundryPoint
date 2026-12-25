@@ -14,7 +14,7 @@ const GROUPS: NavGroup[] = [
     { href: "/orders", label: "My orders", icon: "dispatch", exact: true },
     PLAN_ITEM,
     { href: "/request", label: "Book a pickup", icon: "dispatch", exact: true },
-    { href: "/account/extra-clothes", label: "Extra-clothes bills", icon: "money", exact: true },
+    { href: "/account/extra-clothes", label: "Pickup bills", icon: "money", exact: true },
     { href: "/account", label: "Settings", icon: "settings", exact: true },
   ] },
 ];
@@ -60,7 +60,7 @@ export function CustomerSidebar({ onboarding = false, name = "Customer account" 
         ...(hasCustoms ? [{ href: "/my-customs", label: "My customs", icon: "customers", exact: false }] : []),
         { href: "/request", label: "Book a pickup", icon: "dispatch", exact: true },
         { href: "/cleaning/my", label: "My cleaning", icon: "home", exact: false },
-        { href: "/account/extra-clothes", label: "Extra-clothes bills", icon: "money", exact: true },
+        { href: "/account/extra-clothes", label: "Pickup bills", icon: "money", exact: true },
         { href: "/account", label: "Settings", icon: "settings", exact: true },
         { href: "/guide", label: "Getting started", icon: "guide", exact: true },
       ] }];

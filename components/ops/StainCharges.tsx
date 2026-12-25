@@ -1,5 +1,5 @@
 import { naira } from "@/lib/format";
-import { STAIN_LEVELS } from "@/lib/extras";
+import { STAIN_LEVELS, stainPrices } from "@/lib/extras";
 import { RemoveStain, StainForm } from "@/components/ops/StainForm";
 import type { requireRole } from "@/lib/roles";
 
@@ -7,13 +7,16 @@ type Supabase = Awaited<ReturnType<typeof requireRole>>["supabase"];
 
 /** Stain removal charges on an order, per clothing item. For the secretary and other money staff. */
 export async function StainCharges({ supabase, orderId }: { supabase: Supabase; orderId: string }) {
-  const [{ data: o }, { data: lines }, { data: charges }, { data: points }] = await Promise.all([
+  const [{ data: o }, { data: lines }, { data: charges }, { data: points }, { data: chemicals }, { data: extras }] = await Promise.all([
     supabase.from("orders").select("status,source,pay_later_at,paid_confirmed_at").eq("id", orderId).maybeSingle(),
     supabase.from("order_items").select("id,name,qty").eq("order_id", orderId).is("removed_at", null).order("created_at"),
     supabase.from("order_stain_charges").select("id,item_name,level,charged_kobo,standard_kobo,reason,payment_id").eq("order_id", orderId).is("removed_at", null).order("created_at"),
     supabase.from("money_points").select("id,name").eq("active", true).neq("kind", "online").order("name"),
+    supabase.rpc("stain_chemicals"),
+    supabase.from("settings").select("value").eq("key", "extras").maybeSingle(),
   ]);
   if (!o) return null;
+  const prices = stainPrices(extras?.value);
   const open = !["cancelled", "delivered", "closed"].includes(o.status) && (lines ?? []).length > 0;
   if (!open && (charges ?? []).length === 0) return null;
   // Same rule as the database: an unsettled bill takes the charge; otherwise the money is recorded now.
@@ -29,7 +32,7 @@ export async function StainCharges({ supabase, orderId }: { supabase: Supabase; 
               <span className="text-right"><strong>{naira(c.charged_kobo)}</strong>{open && !c.payment_id && <span className="block"><RemoveStain orderId={orderId} id={c.id} /></span>}</span>
             </li>))}</ul>
         )}
-        {open && <StainForm orderId={orderId} lines={lines ?? []} points={points ?? []} payNow={payNow} />}
+        {open && <StainForm orderId={orderId} lines={lines ?? []} points={points ?? []} payNow={payNow} prices={prices} chemicals={chemicals ?? []} />}
       </div>
     </details>
   );

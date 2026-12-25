@@ -29,11 +29,11 @@ export default async function WalkinOrder({ params }: { params: Promise<{ id: st
   if (o.source === "subscription" && (o.pickup_lat != null || !o.subscription_pickup_id)) notFound();
   const onPlan = o.source === "subscription";
   const { data: sp } = onPlan
-    ? await supabase.from("subscription_pickups").select("pieces_counted,overage_pieces,overage_kobo,excluded_pieces,excluded_kobo,subscriptions(plans(name,category_limits))").eq("id", o.subscription_pickup_id as string).maybeSingle()
+    ? await supabase.from("subscription_pickups").select("pieces_counted,overage_pieces,overage_kobo,excluded_pieces,excluded_kobo,packaging_kobo,subscriptions(plans(name,category_limits))").eq("id", o.subscription_pickup_id as string).maybeSingle()
     : { data: null };
   const spSub = sp ? (Array.isArray(sp.subscriptions) ? sp.subscriptions[0] : sp.subscriptions) : null;
   const spPlan = spSub ? (Array.isArray(spSub.plans) ? spSub.plans[0] : spSub.plans) : null;
-  const extrasKobo = Number(sp?.overage_kobo ?? 0) + Number(sp?.excluded_kobo ?? 0);
+  const extrasKobo = Number(sp?.overage_kobo ?? 0) + Number(sp?.excluded_kobo ?? 0) + Number(sp?.packaging_kobo ?? 0);
   const fulfillmentChoice = (o as typeof o & { fulfillment_choice?: "collect" | "deliver" | null; return_delivery_address?: string | null; return_delivery_lat?: number | null; return_delivery_lng?: number | null; return_delivery_distance_km?: number | null }).fulfillment_choice ?? null;
   const returnRow = o as typeof o & { return_delivery_address?: string | null; return_delivery_distance_km?: number | null; return_delivery_lat?: number | null; return_delivery_lng?: number | null };
   const returnDestination = returnRow.return_delivery_address ?? null;
@@ -98,7 +98,7 @@ export default async function WalkinOrder({ params }: { params: Promise<{ id: st
       {o.status === "counted" && onPlan && (
         <section className="card space-y-4 p-5 print:hidden">
           <h2 className="text-lg font-semibold">2. Extras to pay</h2>
-          <p className="text-sm text-ink-soft">{sp?.pieces_counted ?? 0} pieces counted. {Number(sp?.overage_pieces ?? 0) > 0 ? `${sp?.overage_pieces} above the plan allowance or a category limit (${naira(Number(sp?.overage_kobo ?? 0))}). ` : ""}{Number(sp?.excluded_pieces ?? 0) > 0 ? `${sp?.excluded_pieces} not covered by the plan (${naira(Number(sp?.excluded_kobo ?? 0))}).` : ""}</p>
+          <p className="text-sm text-ink-soft">{sp?.pieces_counted ?? 0} pieces counted. {Number(sp?.overage_pieces ?? 0) > 0 ? `${sp?.overage_pieces} above the plan allowance or a category limit (${naira(Number(sp?.overage_kobo ?? 0))}). ` : ""}{Number(sp?.excluded_pieces ?? 0) > 0 ? `${sp?.excluded_pieces} not covered by the plan (${naira(Number(sp?.excluded_kobo ?? 0))}).` : ""}{Number(sp?.packaging_kobo ?? 0) > 0 ? ` Packaging ${naira(Number(sp?.packaging_kobo))}.` : ""}</p>
           <p className="text-2xl font-bold">Customer pays {naira(extrasKobo)}</p>
           <p className="text-xs text-ink-soft">They can also pay online from their account. Washing starts once the extras are paid.</p>
           <WalkinPay orderId={id} points={(pts ?? []).map((p) => ({ id: p.id, name: p.name }))} due={naira(extrasKobo)} />

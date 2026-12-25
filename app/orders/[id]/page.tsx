@@ -59,7 +59,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const topUp = Math.max(0, Number(bal ?? 0));
   const fareOwed = payLaterOpen && o.quick_order && Number(o.delivery_fare_kobo ?? 0) > 0 && !deliveryPayment ? Number(o.delivery_fare_kobo) : 0;
   const { data: subscriptionPickup } = o.source === "subscription" && o.subscription_pickup_id
-    ? await (supabase as any).from("subscription_pickups").select("pieces_counted,overage_pieces,overage_kobo,excluded_kobo").eq("id", o.subscription_pickup_id).maybeSingle()
+    ? await (supabase as any).from("subscription_pickups").select("pieces_counted,overage_pieces,overage_kobo,excluded_kobo,packaging_kobo").eq("id", o.subscription_pickup_id).maybeSingle()
     : { data: null };
   const timeline = tl as unknown as Timeline | null;
   const due = Math.max(0, o.items_total_kobo - o.discount_kobo + o.extras_kobo) + o.instant_fee_kobo;
@@ -155,8 +155,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           {o.status === "counted" && (
             <div className="mt-5 space-y-3 border-t border-line pt-5">
               {o.source === "subscription" ? (
-                (Number(subscriptionPickup?.overage_pieces ?? 0) > 0 || Number(subscriptionPickup?.excluded_kobo ?? 0) > 0)
-                  ? <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Your pickup has {subscriptionPickup?.overage_pieces} extra eligible piece(s) charged at the standard item price and excluded-category garments charged at their full catalogue price ({naira(Number(subscriptionPickup?.excluded_kobo ?? 0))}). Review and pay the separate online bill under <Link className="font-semibold underline" href="/account/extra-clothes">Extra-clothes bills</Link>. Your clothes proceed once that bill is paid. Never pay the agent in cash.</p>
+                (Number(subscriptionPickup?.overage_pieces ?? 0) > 0 || Number(subscriptionPickup?.excluded_kobo ?? 0) > 0 || Number(subscriptionPickup?.packaging_kobo ?? 0) > 0)
+                  ? <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">Your pickup has a bill of {naira(Number(subscriptionPickup?.overage_kobo ?? 0) + Number(subscriptionPickup?.excluded_kobo ?? 0) + Number(subscriptionPickup?.packaging_kobo ?? 0))} (packaging, and any extra or excluded pieces). Pay it online under <Link className="font-semibold underline" href="/account/extra-clothes">Pickup bills</Link>. Your clothes proceed once it is paid. Never pay the agent in cash.</p>
                   : <p className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">The recorded garments are covered by your monthly plan. No laundry or transport payment is due for this pickup.</p>
               ) : o.source === "online" && !o.count_accepted_at ? <AcceptCount orderId={id} /> : (
                 <>

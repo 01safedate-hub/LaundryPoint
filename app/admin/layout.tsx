@@ -15,6 +15,7 @@ const GROUPS: NavGroup[] = [
     { href: "/admin/cycles", label: "Profit and salaries", icon: "money" },
     { href: "/admin/money", label: "Daily money", icon: "money" },
     { href: "/admin/expenses", label: "Expenses", icon: "expenses" },
+    { href: "/staff/inventory", label: "Inventory", icon: "costs" },
     { href: "/admin/costs", label: "Start-up costs", icon: "costs" },
   ] },
   { label: "Operations", items: [

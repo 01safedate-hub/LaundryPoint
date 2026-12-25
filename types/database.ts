@@ -2643,6 +2643,7 @@ export type Database = {
           week_start: string
           transport_paid: boolean
           hub_dropoff: boolean
+          packaging_kobo: number
         }
         Insert: {
           id?: string
@@ -3457,7 +3458,14 @@ export type Database = {
       agent_quick_order_cancel: { Args: { _order: string; _reason: string }; Returns: undefined }
       agent_quick_order_finish: { Args: { _choice: string; _note: string; _order: string }; Returns: Json }
       agent_quick_order_start: { Args: { _accuracy: number; _address: string; _customer: string; _lat: number; _lng: number; _notes: string }; Returns: Json }
-      add_stain_charge: { Args: { _order: string; _item: string; _level: string; _charged_kobo: number; _reason?: string; _mode?: string; _money_point?: string; _ref_note?: string }; Returns: Json }
+      add_stain_charge: { Args: { _order: string; _item: string; _level: string; _charged_kobo: number; _reason?: string; _mode?: string; _money_point?: string; _ref_note?: string; _chemical?: string }; Returns: Json }
+      stain_chemicals: { Args: never; Returns: { id: string; name: string }[] }
+      inv_save_item: { Args: { _id: string | null; _group: string; _name: string; _description: string; _charged: boolean; _photos: string[] }; Returns: string }
+      inv_add_batch: { Args: { _item: string; _quantity: string; _cost_kobo: number; _bought_on: string; _money_point: string }; Returns: string }
+      inventory_overview: { Args: never; Returns: Json }
+      inv_finish_batch: { Args: { _batch: string }; Returns: undefined }
+      inv_cancel_batch: { Args: { _batch: string }; Returns: undefined }
+      set_stain_prices: { Args: { _single: number; _multiple: number; _extreme: number }; Returns: undefined }
       remove_stain_charge: { Args: { _id: string }; Returns: undefined }
       confirm_order_payment: { Args: { _mode: string; _money_point: string; _note: string; _order: string; _paid_kobo?: number; _reason?: string }; Returns: Json }
       desk_pay_later: { Args: { _order: string; _reason: string }; Returns: undefined }

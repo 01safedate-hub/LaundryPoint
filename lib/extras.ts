@@ -7,3 +7,9 @@ export const STAIN_LEVELS = [
   { id: "extreme", label: "Extreme stain", kobo: 150_000, help: "A large area, old set-in stains, colour run, mildew or heavy oil." },
 ] as const;
 export type StainLevel = (typeof STAIN_LEVELS)[number]["id"];
+
+/** The prices the super admin has set, falling back to the starting prices above. */
+export function stainPrices(extras: unknown): Record<StainLevel, number> {
+  const set = (extras as { stain?: Partial<Record<StainLevel, number>> } | null)?.stain;
+  return Object.fromEntries(STAIN_LEVELS.map((l) => [l.id, Number(set?.[l.id] ?? l.kobo)])) as Record<StainLevel, number>;
+}

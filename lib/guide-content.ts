@@ -55,7 +55,7 @@ export const CUSTOMER_STEPS: GuideStep[] = [
     points: ["Give the crew lead your arrival code when they arrive.", "When you are happy with the work, give them your completion code."],
   },
   {
-    id: "extra", title: "Extra-clothes bills", href: "/account/extra-clothes",
+    id: "extra", title: "Pickup bills", href: "/account/extra-clothes",
     body: ["If a plan pickup has more pieces than your plan covers, or items your plan does not include, the bill appears here. Pay it online."],
   },
   {
@@ -146,6 +146,13 @@ export const STAFF_CHAPTERS: GuideChapter[] = [
           "When they pay, open the order and record it in the yellow Not paid yet box: cash, POS or bank transfer, and which money point.",
           "If they paid less than the bill, change Amount received to what they actually paid, choose why and say what happened. It is saved as a short payment, the super admin is told, and the agent's commission is worked out on what was really paid.",
         ] },
+      { id: "inventory", title: "Inventory", href: "/staff/inventory", always: true,
+        body: ["Keep every chemical and supply here: detergent, liquid soap, fabric softener, stain removers and anything else. Add the item once, with a photo and description, then record each purchase."],
+        points: [
+          "Record a purchase only in Inventory, not again under expenses, or the money is counted twice.",
+          "Press Finished when one purchase is used up. You can only add the next one after that.",
+          "For stain removers the page shows the money collected against what it cost.",
+        ] },
       { id: "extras", title: "Packaging and stain removal", href: "/staff/walkin", always: true,
         body: ["Every new order carries ₦200 packaging, added to the bill automatically. Stain removal is charged for each clothing item: open Stain removal on the order, choose the item and how bad the stain is."],
         points: [
@@ -153,6 +160,7 @@ export const STAFF_CHAPTERS: GuideChapter[] = [
           "Multiple spots ₦500: two or more marks on the same item.",
           "Extreme stain ₦1,500: a large area, old set-in stains, colour run, mildew or heavy oil.",
           "If you charge less, say why. If the bill is already settled, record the stain money at the same time.",
+          "If a stain remover is listed, choose the one you used. That is how its profit is worked out.",
           "Agents earn nothing on packaging or stain fees.",
         ] },
       { id: "unpaid", title: "Unpaid orders", href: "/staff/unpaid",
