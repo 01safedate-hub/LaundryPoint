@@ -107,6 +107,7 @@ function ConfirmCountModal({ lines, total, count, instantFee, desk, subscription
           {stains > 0 && <p className="flex justify-between text-amber-900"><span>Items with hard stains</span><strong>{stains}</strong></p>}
           {!subscription && instantFee > 0 && <p className="flex justify-between"><span>Instant delivery</span><strong>{naira(instantFee)}</strong></p>}
           {!subscription && <p className="flex justify-between text-base"><span>Clothes</span><strong>{naira(total)}</strong></p>}
+          {!subscription && <p className="text-xs text-ink-mute">₦200 packaging is added to the bill.</p>}
           <div className="flex flex-wrap justify-end gap-2 pt-3">
             <button type="button" className="btn-secondary" disabled={busy} onClick={onCancel}>Go back and change</button>
             <button type="button" className="btn-primary" autoFocus disabled={busy} onClick={onOk}>{busy ? "Saving" : subscription ? "Save garment count" : desk ? "Yes, this is correct" : "Send bill"}</button>

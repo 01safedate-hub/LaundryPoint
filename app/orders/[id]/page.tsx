@@ -62,7 +62,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     ? await (supabase as any).from("subscription_pickups").select("pieces_counted,overage_pieces,overage_kobo,excluded_kobo").eq("id", o.subscription_pickup_id).maybeSingle()
     : { data: null };
   const timeline = tl as unknown as Timeline | null;
-  const due = Math.max(0, o.items_total_kobo - o.discount_kobo) + o.instant_fee_kobo;
+  const due = Math.max(0, o.items_total_kobo - o.discount_kobo + o.extras_kobo) + o.instant_fee_kobo;
   const confirming = returning === "1" && ["awaiting_fare_payment", "awaiting_dispatch"].includes(o.status);
   const showNotice = ["awaiting_fare_payment", "awaiting_dispatch", "agent_assigned", "agent_arrived", "counted", "ready", "awaiting_delivery_fare", "out_for_delivery"].includes(o.status);
 
@@ -147,6 +147,8 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             </tbody>
             <tfoot className={o.source === "subscription" ? "hidden" : ""}>
               {o.discount_kobo > 0 && <tr className="text-emerald-700"><td className="pt-3" colSpan={3}>Discount code</td><td className="pt-3 text-right">-{naira(o.discount_kobo)}</td></tr>}
+              {o.items_total_kobo > 0 && o.packaging_kobo > 0 && <tr><td className="pt-3" colSpan={3}>Packaging</td><td className="pt-3 text-right">{naira(o.packaging_kobo)}</td></tr>}
+              {o.stain_kobo > 0 && <tr><td className="pt-3" colSpan={3}>Stain removal</td><td className="pt-3 text-right">{naira(o.stain_kobo)}</td></tr>}
               {o.instant_fee_kobo > 0 && <tr><td className="pt-3" colSpan={3}>Instant delivery ({o.instant_items ?? (lines ?? []).reduce((n, l) => n + l.qty, 0)} items)</td><td className="pt-3 text-right">{naira(o.instant_fee_kobo)}</td></tr>}
               <tr className="font-semibold"><td className="pt-3" colSpan={3}>Total</td><td className="pt-3 text-right">{naira(due)}</td></tr></tfoot>
           </table>

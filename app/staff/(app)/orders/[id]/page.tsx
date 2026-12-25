@@ -1,5 +1,6 @@
 import { StainList } from "@/components/orders/StainList";
 import Link from "next/link";
+import { StainCharges } from "@/components/ops/StainCharges";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/lib/roles";
 import { STATUS_LABEL, type Timeline } from "@/lib/orders";
@@ -23,7 +24,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
   const { supabase, roles } = await requireRole(["secretary", "admin", "super_admin", "cashier", "delivery_agent"]);
   const desk = roles.some((r) => ["secretary", "admin", "super_admin", "cashier"].includes(r));
   const { data: o } = await supabase.from("orders")
-    .select("order_no,status,source,created_at,customer_id,pickup_address,return_delivery_address,fulfillment_choice,notes,items_total_kobo,discount_kobo,instant,instant_fee_kobo,pickup_fare_kobo,delivery_fare_kobo,pickup_fare_waived_kobo,delivery_fare_waived_kobo,demurrage_kobo,ready_at,delivered_at,pickup_agent_id,delivery_agent_id,quick_order,pay_later_at")
+    .select("order_no,status,source,created_at,customer_id,pickup_address,return_delivery_address,fulfillment_choice,notes,items_total_kobo,discount_kobo,instant,instant_fee_kobo,pickup_fare_kobo,delivery_fare_kobo,pickup_fare_waived_kobo,delivery_fare_waived_kobo,demurrage_kobo,extras_kobo,packaging_kobo,stain_kobo,ready_at,delivered_at,pickup_agent_id,delivery_agent_id,quick_order,pay_later_at")
     .eq("id", id).maybeSingle();
   const { data: tl } = await supabase.rpc("order_timeline", { _order: id });
   if (!o || !tl) notFound();
@@ -39,7 +40,7 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
   const cust = who.get(o.customer_id);
   const pieces = (items ?? []).reduce((a, i) => a + i.qty, 0);
   const shelfList = (shelves ?? []).map((s) => s.shelf);
-  const bill = Math.max(0, o.items_total_kobo - o.discount_kobo) + o.instant_fee_kobo;
+  const bill = Math.max(0, o.items_total_kobo - o.discount_kobo + o.extras_kobo) + o.instant_fee_kobo;
   const paidItems = (pays ?? []).filter((p) => p.status === "success" && p.purpose === "items").reduce((a, p) => a + (p.kind === "refund" ? -p.amount_kobo : p.amount_kobo), 0);
   const row = (k: string, v: React.ReactNode) => <div className="flex justify-between gap-4 py-1.5"><dt className="text-ink-soft">{k}</dt><dd className="text-right font-medium">{v}</dd></div>;
 
@@ -79,6 +80,8 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
             {row("Clothes", naira(o.items_total_kobo))}
             {o.discount_kobo > 0 && row("Discount", `− ${naira(o.discount_kobo)}`)}
             {o.instant_fee_kobo > 0 && row("Instant fee", naira(o.instant_fee_kobo))}
+            {o.items_total_kobo > 0 && o.packaging_kobo > 0 && row("Packaging", naira(o.packaging_kobo))}
+            {o.stain_kobo > 0 && row("Stain removal", naira(o.stain_kobo))}
             {row("Bill", naira(bill))}
             {desk && row("Paid for clothes", naira(paidItems))}
             {o.pickup_fare_kobo > 0 && row("Pickup fare", naira(o.pickup_fare_kobo))}
@@ -104,6 +107,8 @@ export default async function StaffOrder({ params }: { params: Promise<{ id: str
           {(items ?? []).length === 0 && <li className="py-2 text-ink-soft">Not counted yet.</li>}
         </ul>
       </section>
+
+      {desk && <StainCharges supabase={supabase} orderId={id} />}
 
       {desk && (pays ?? []).length > 0 && (
         <section className="card p-5" aria-label="Payments">

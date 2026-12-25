@@ -13,7 +13,7 @@ export default async function QuickOrderPage() {
     supabase.rpc("quick_order_gate"),
     supabase.rpc("pay_later_bank"),
     supabase.from("orders")
-      .select("id,order_no,status,items_total_kobo,discount_kobo,instant_fee_kobo,delivery_fare_kobo,pay_later_at,payment_claim,paid_confirmed_at,created_at,profiles!orders_customer_id_fkey(full_name)")
+      .select("id,order_no,status,items_total_kobo,extras_kobo,discount_kobo,instant_fee_kobo,delivery_fare_kobo,pay_later_at,payment_claim,paid_confirmed_at,created_at,profiles!orders_customer_id_fkey(full_name)")
       .eq("pickup_agent_id", user.id).eq("quick_order", true).not("status", "in", "(delivered,closed,cancelled)")
       .order("created_at", { ascending: false }).limit(50),
   ]);
@@ -21,7 +21,7 @@ export default async function QuickOrderPage() {
   const quickOn = ((qs?.value ?? { enabled: true }) as { enabled?: boolean }).enabled !== false;
   const b = (bank ?? {}) as { agent_limit?: number; customer_limit?: number };
   const list = (rows ?? []) as unknown as {
-    id: string; order_no: number; status: string; items_total_kobo: number; discount_kobo: number; instant_fee_kobo: number; delivery_fare_kobo: number | null;
+    id: string; order_no: number; status: string; items_total_kobo: number; extras_kobo: number; discount_kobo: number; instant_fee_kobo: number; delivery_fare_kobo: number | null;
     pay_later_at: string | null; payment_claim: unknown; paid_confirmed_at: string | null; created_at: string; profiles: { full_name: string | null } | { full_name: string | null }[] | null;
   }[];
   const unpaid = list.filter((o) => o.pay_later_at && !o.paid_confirmed_at).length;
@@ -55,7 +55,7 @@ export default async function QuickOrderPage() {
         <div className="card divide-y divide-line">
           {list.map((o) => {
             const p = Array.isArray(o.profiles) ? o.profiles[0] : o.profiles;
-            const total = Math.max(0, o.items_total_kobo - o.discount_kobo) + o.instant_fee_kobo + (o.delivery_fare_kobo ?? 0);
+            const total = Math.max(0, o.items_total_kobo - o.discount_kobo + o.extras_kobo) + o.instant_fee_kobo + (o.delivery_fare_kobo ?? 0);
             const s = payState(o);
             return (
               <Link key={o.id} href={`/staff/jobs/${o.id}`} className="flex flex-wrap items-center justify-between gap-2 p-4 hover:bg-canvas">

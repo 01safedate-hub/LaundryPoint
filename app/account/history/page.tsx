@@ -20,7 +20,7 @@ export default async function HistoryPage() {
   const { supabase, user } = await requireUser("/account/history");
   const [{ data: profile }, { data: orders }, { data: payments }] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle(),
-    supabase.from("orders").select("id,order_no,status,source,created_at,items_total_kobo").eq("customer_id", user.id).order("created_at", { ascending: false }).limit(50),
+    supabase.from("orders").select("id,order_no,status,source,created_at,items_total_kobo,extras_kobo").eq("customer_id", user.id).order("created_at", { ascending: false }).limit(50),
     supabase.from("payments").select("id,order_id,purpose,kind,status,amount_kobo,created_at").eq("customer_id", user.id).in("status", ["success", "refunded"]).order("created_at", { ascending: false }).limit(50),
   ]);
   const orderNo = new Map((orders ?? []).map((o) => [o.id, o.order_no]));
@@ -45,7 +45,7 @@ export default async function HistoryPage() {
                 <li key={o.id}>
                   <Link href={`/orders/${o.id}`} className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 text-sm hover:bg-canvas">
                     <span><strong>Order #{o.order_no}</strong> <span className="text-ink-soft">· {day(o.created_at)} · {SOURCE[o.source] ?? o.source}</span></span>
-                    <span className="text-ink-soft">{STATUS_LABEL[o.status] ?? o.status}{Number(o.items_total_kobo ?? 0) > 0 ? ` · ${naira(Number(o.items_total_kobo))}` : ""}</span>
+                    <span className="text-ink-soft">{STATUS_LABEL[o.status] ?? o.status}{Number(o.items_total_kobo ?? 0) > 0 ? ` · ${naira(Number(o.items_total_kobo) + Number(o.extras_kobo ?? 0))}` : ""}</span>
                   </Link>
                 </li>
               ))}

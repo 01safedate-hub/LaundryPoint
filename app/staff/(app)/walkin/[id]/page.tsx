@@ -7,6 +7,7 @@ import { Itemiser } from "@/components/ops/AgentTools";
 import { DeliveryPanel, WalkinActions, WalkinInstant, WalkinPay, WalkinShortPay } from "@/components/ops/WalkinTools";
 import { PhoneActions } from "@/components/ops/PhoneActions";
 import { AssignForm } from "@/components/ops/DeskTools";
+import { StainCharges } from "@/components/ops/StainCharges";
 import { PrintButton } from "@/components/orders/PrintButton";
 import { AutoRefresh } from "@/components/orders/AutoRefresh";
 import { lineKey } from "@/lib/services";
@@ -64,7 +65,8 @@ export default async function WalkinOrder({ params }: { params: Promise<{ id: st
   const ironById = new Map((svcPrices ?? []).map((p) => [p.item_id, p.iron_only_kobo == null ? null : Number(p.iron_only_kobo)]));
   const initial: Record<string, number> = {};
   for (const l of lines ?? []) if (l.item_id) initial[lineKey(l.item_id, l.service)] = l.qty;
-  const total = Math.max(0, o.items_total_kobo - o.discount_kobo - Number(o.shortfall_kobo ?? 0)) + o.instant_fee_kobo;
+  const total = Math.max(0, o.items_total_kobo - o.discount_kobo + o.extras_kobo - Number(o.shortfall_kobo ?? 0)) + o.instant_fee_kobo;
+  const extraRows = [["Packaging", o.items_total_kobo > 0 ? o.packaging_kobo : 0], ["Stain removal", o.stain_kobo]].filter((r) => Number(r[1]) > 0) as [string, number][];
   const moving = ["count_confirmed", "received", "in_house", "awaiting_delivery_fare", "out_for_delivery"].includes(o.status);
   const paidLabel = pay ? (pay.mode === "cash" ? "Cash" : pay.mode === "transfer" ? "Bank transfer" : "POS card") : "";
   return (
@@ -107,7 +109,7 @@ export default async function WalkinOrder({ params }: { params: Promise<{ id: st
       {o.status === "counted" && !onPlan && (
         <section className="card space-y-4 p-5 print:hidden">
           <h2 className="text-lg font-semibold">2. Take payment</h2>
-          <ul className="divide-y divide-line text-sm">{(lines ?? []).map((l) => <li key={l.id} className="flex justify-between py-2"><span>{l.qty} × {l.name}</span><span>{naira(l.line_total_kobo ?? 0)}</span></li>)}</ul>
+          <ul className="divide-y divide-line text-sm">{(lines ?? []).map((l) => <li key={l.id} className="flex justify-between py-2"><span>{l.qty} × {l.name}</span><span>{naira(l.line_total_kobo ?? 0)}</span></li>)}{extraRows.map(([k, v]) => <li key={k} className="flex justify-between py-2"><span>{k}</span><span>{naira(v)}</span></li>)}</ul>
           {iq?.enabled && <WalkinInstant orderId={id} on={iq.on} perItemKobo={iq.per_item_kobo} perItemIronKobo={iq.per_item_iron_kobo} dryItems={iq.dry_items} ironItems={iq.iron_items} items={iq.items} feeKobo={iq.fee_kobo} targetHours={iq.target_hours} />}
           {o.instant_fee_kobo > 0 && <p className="text-sm text-ink-soft">Includes instant delivery {naira(o.instant_fee_kobo)}.</p>}
           <p className="text-2xl font-bold">Customer pays {naira(total)}</p>
@@ -117,6 +119,8 @@ export default async function WalkinOrder({ params }: { params: Promise<{ id: st
           <div className="flex flex-wrap gap-4 border-t border-line pt-4"><WalkinActions orderId={id} kind="reopen" /><WalkinActions orderId={id} kind="cancel" /></div>
         </section>
       )}
+
+      <StainCharges supabase={supabase} orderId={id} />
 
       {moving && <p className="card p-5 text-sm text-ink-soft print:hidden">{unpaid ? "Not paid yet (pay later)." : "Paid."} {o.status === "count_confirmed" ? "Waiting on the Receiving page. Check it in there and it joins the wash queue." : "It is in the wash queue. It will show as ready here when washing is done."}</p>}
       {o.source === "one_time" && o.status === "ready" && (
@@ -180,7 +184,7 @@ export default async function WalkinOrder({ params }: { params: Promise<{ id: st
           <h2 className="text-lg font-semibold">Receipt</h2>
           <p className="text-sm text-ink-soft">Order #{o.order_no} · {pay.paid_at ? new Date(pay.paid_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" }) : ""}</p>
           <table className="mt-3 w-full text-sm">
-            <tbody className="divide-y divide-line">{(lines ?? []).map((l) => <tr key={l.id}><td className="py-2">{l.qty} × {l.name}</td><td className="py-2 text-right">{naira(l.line_total_kobo ?? 0)}</td></tr>)}</tbody>
+            <tbody className="divide-y divide-line">{(lines ?? []).map((l) => <tr key={l.id}><td className="py-2">{l.qty} × {l.name}</td><td className="py-2 text-right">{naira(l.line_total_kobo ?? 0)}</td></tr>)}{extraRows.map(([k, v]) => <tr key={k}><td className="py-2">{k}</td><td className="py-2 text-right">{naira(v)}</td></tr>)}</tbody>
             <tfoot><tr className="font-semibold"><td className="pt-3">Paid ({paidLabel})</td><td className="pt-3 text-right">{naira(pay.amount_kobo)}</td></tr></tfoot>
           </table>
           <p className="mt-2 text-xs text-ink-mute">Reference {pay.reference}</p>

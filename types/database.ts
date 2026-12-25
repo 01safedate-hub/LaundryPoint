@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      order_stain_charges: {
+        Row: { id: string; order_id: string; order_item_id: string; item_name: string; level: string; standard_kobo: number; charged_kobo: number; reason: string | null; payment_id: string | null; created_by: string | null; created_at: string; removed_at: string | null; removed_by: string | null }
+        Insert: { id?: string }
+        Update: { id?: string }
+        Relationships: []
+      }
       addresses: {
         Row: {
           created_at: string
@@ -1503,6 +1509,9 @@ export type Database = {
       }
       orders: {
         Row: {
+          extras_kobo: number
+          packaging_kobo: number
+          stain_kobo: number
           address_id: string | null
           after_hours: boolean
           closed_at: string | null
@@ -3448,6 +3457,8 @@ export type Database = {
       agent_quick_order_cancel: { Args: { _order: string; _reason: string }; Returns: undefined }
       agent_quick_order_finish: { Args: { _choice: string; _note: string; _order: string }; Returns: Json }
       agent_quick_order_start: { Args: { _accuracy: number; _address: string; _customer: string; _lat: number; _lng: number; _notes: string }; Returns: Json }
+      add_stain_charge: { Args: { _order: string; _item: string; _level: string; _charged_kobo: number; _reason?: string; _mode?: string; _money_point?: string; _ref_note?: string }; Returns: Json }
+      remove_stain_charge: { Args: { _id: string }; Returns: undefined }
       confirm_order_payment: { Args: { _mode: string; _money_point: string; _note: string; _order: string; _paid_kobo?: number; _reason?: string }; Returns: Json }
       desk_pay_later: { Args: { _order: string; _reason: string }; Returns: undefined }
       pay_later_bank: { Args: never; Returns: Json }

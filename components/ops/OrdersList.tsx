@@ -10,7 +10,7 @@ const NONE = "00000000-0000-0000-0000-000000000000";
 
 /** Searchable order list: order number, shelf (e.g. C4), or customer name / phone / email. */
 export async function OrdersList({ supabase, basePath, status, term }: { supabase: SupabaseClient<Database>; basePath: string; status?: string; term?: string }) {
-  let q = supabase.from("orders").select("id,order_no,status,source,created_at,items_total_kobo,pickup_agent_id,customer_id").order("created_at", { ascending: false }).limit(100);
+  let q = supabase.from("orders").select("id,order_no,status,source,created_at,items_total_kobo,extras_kobo,pickup_agent_id,customer_id").order("created_at", { ascending: false }).limit(100);
   if (status && /^[a-z_]+$/.test(status)) q = q.eq("status", status as never);
   const needle = (term ?? "").trim().slice(0, 60);
   let shelfSearch: string | null = null;
@@ -57,7 +57,7 @@ export async function OrdersList({ supabase, basePath, status, term }: { supabas
               <p className="font-medium">#{o.order_no} · {n.get(o.customer_id) ?? "Customer"}</p>
               <p className="text-sm text-ink-soft">{STATUS_LABEL[o.status] ?? o.status}{o.pickup_agent_id ? ` · agent ${n.get(o.pickup_agent_id) ?? ""}` : ""}{shelves.get(o.id) ? <> · <strong className="text-ink">Shelf {shelves.get(o.id)!.join(", ")}</strong></> : null}</p>
             </div>
-            <div className="text-right text-sm"><p>{longDate(o.created_at ?? "")}</p>{o.items_total_kobo > 0 && <p className="text-ink-soft">{naira(o.items_total_kobo)}</p>}</div>
+            <div className="text-right text-sm"><p>{longDate(o.created_at ?? "")}</p>{o.items_total_kobo > 0 && <p className="text-ink-soft">{naira(o.items_total_kobo + o.extras_kobo)}</p>}</div>
           </Link>
         ))}
         {rows.length === 0 && <p className="p-5 text-sm text-ink-soft">{needle ? "No orders match that search." : "No orders yet."}</p>}

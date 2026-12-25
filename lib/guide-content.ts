@@ -146,6 +146,15 @@ export const STAFF_CHAPTERS: GuideChapter[] = [
           "When they pay, open the order and record it in the yellow Not paid yet box: cash, POS or bank transfer, and which money point.",
           "If they paid less than the bill, change Amount received to what they actually paid, choose why and say what happened. It is saved as a short payment, the super admin is told, and the agent's commission is worked out on what was really paid.",
         ] },
+      { id: "extras", title: "Packaging and stain removal", href: "/staff/walkin", always: true,
+        body: ["Every new order carries ₦200 packaging, added to the bill automatically. Stain removal is charged for each clothing item: open Stain removal on the order, choose the item and how bad the stain is."],
+        points: [
+          "Single spot ₦200: one small mark, about coin size, that comes out with one treatment.",
+          "Multiple spots ₦500: two or more marks on the same item.",
+          "Extreme stain ₦1,500: a large area, old set-in stains, colour run, mildew or heavy oil.",
+          "If you charge less, say why. If the bill is already settled, record the stain money at the same time.",
+          "Agents earn nothing on packaging or stain fees.",
+        ] },
       { id: "unpaid", title: "Unpaid orders", href: "/staff/unpaid",
         body: ["Every walk-in and quick order that still owes money, oldest first, with the total owed."],
         points: [
