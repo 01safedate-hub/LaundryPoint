@@ -179,8 +179,8 @@ function PriceCanvas({ kind, items, info }: { kind: "popular" | "full"; items: P
   const file = kind === "popular" ? "laundrypoint-popular-prices.png" : "laundrypoint-full-price-list.png";
   return (
     <div className="space-y-3">
-      <canvas ref={ref} className="h-auto w-full max-w-md rounded-lg border border-line shadow-sm" aria-label={kind === "popular" ? "Popular prices picture" : "Full price list picture"} />
       {url && <a href={url} download={file} className="btn-primary inline-flex items-center gap-2"><Download className="h-4 w-4" aria-hidden />Download picture</a>}
+      <canvas ref={ref} className="h-auto w-full max-w-md rounded-lg border border-line shadow-sm" aria-label={kind === "popular" ? "Popular prices picture" : "Full price list picture"} />
     </div>
   );
 }
