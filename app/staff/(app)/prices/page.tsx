@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireRole } from "@/lib/roles";
 import { PriceCalculator } from "@/components/staff/PriceCalculator";
 import type { PriceItem } from "@/components/agent/PriceImages";
@@ -23,6 +24,7 @@ export default async function StaffPricesPage() {
           <li><strong>The client must give the secretary your name</strong> so they are recorded as your client. If they do not, the clothes will not count for you.</li>
         </ol>
       </div>
+      <Link href="/price-list" className="btn-secondary inline-block">Download price pictures</Link>
       {pl ? <PriceCalculator items={pl.items} promo={pl.promo} /> : <p className="card p-5 text-sm">Prices could not be loaded. Please refresh.</p>}
     </div>
   );

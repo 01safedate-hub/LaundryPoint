@@ -2,6 +2,7 @@ import { requireRole } from "@/lib/roles";
 import { naira } from "@/lib/format";
 import { longDate } from "@/lib/money";
 import type { IaMe } from "@/lib/inhouse";
+import { NewAgentSteps } from "@/components/staff/NewAgentSteps";
 import { WithdrawButton } from "@/components/staff/WithdrawButton";
 import { CommissionExplainer } from "@/components/staff/CommissionExplainer";
 
@@ -22,7 +23,8 @@ function Phase({ p }: { p: string }) {
 
 export default async function MyCommissionPage() {
   const { supabase } = await requireRole(["delivery_agent"]);
-  const { data, error } = await supabase.rpc("ia_me");
+  const [{ data, error }, { data: contact }] = await Promise.all([supabase.rpc("ia_me"), supabase.from("settings").select("value").eq("key", "contact").maybeSingle()]);
+  const phone = (contact?.value as { phone?: string } | null)?.phone ?? null;
   if (error) return <p role="alert" className="card p-4 text-sm text-red-700">Could not load your commission. Please refresh.</p>;
   const me = data as unknown as IaMe | null;
   if (!me) {
@@ -52,6 +54,8 @@ export default async function MyCommissionPage() {
         {requested > 0 && <p className="text-sm font-medium text-emerald-700">{naira(requested)} requested and waiting to be paid.</p>}
         {available > 0 ? <WithdrawButton amount={naira(available)} /> : <p className="text-sm text-ink-soft">A cycle&apos;s commission becomes available on the 10th, after the cycle ends.</p>}
       </section>
+
+      <NewAgentSteps phone={phone} />
 
       {(me.recruits.length > 0 || me.referred_by) && (
         <section className="card space-y-2 p-5 text-sm" aria-label="Agent referrals">

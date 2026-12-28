@@ -29,7 +29,7 @@ export function AddAgentReferral() {
     <form onSubmit={submit} className="card space-y-3 p-5">
       <div>
         <h2 className="text-lg font-semibold">Refer a commission agent</h2>
-        <p className="mt-1 text-sm text-ink-soft">Send an application invitation to someone you recommend. They must complete staff onboarding, attend hub/NIN verification, and receive final approval before they can work.</p>
+        <p className="mt-1 text-sm text-ink-soft">Send an application invitation to someone you recommend. They must complete staff onboarding, attend hub/NIN verification, and receive final approval before they can work. Also contact management about them, and tell them they must visit us in person to be fully onboarded.</p>
       </div>
       <p role="note" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"><strong>This is not for customers.</strong> It makes the person a LaundryPoint agent (staff), and agents cannot place laundry orders. To add someone who wants their clothes washed, use the <strong>Customer referrals</strong> tab instead.</p>
       <div className="grid gap-3 sm:grid-cols-3">

@@ -23,7 +23,7 @@ export function CommissionExplainer({ scale = DEFAULT_SCALE, rules = DEFAULT_RUL
         <li><strong className={strong}>We use what the client actually paid.</strong> If a client pays less than the bill, your commission is on what they paid. If a payment is corrected later, the difference shows on your next cycle at the same rate, with a note.</li>
         <li><strong className={strong}>Each cycle runs from the 10th to the 9th.</strong> On the 10th your commission is worked out, you get an email, and you can tap Withdraw.</li>
         <li><strong className={strong}>Packaging and stain removal fees</strong> are company charges. You earn nothing on them.</li>
-        <li><strong className={strong}>Bring another agent</strong> and get 5% of their commission for 30 days from their first paid order. The 5% comes out of the new agent&apos;s commission.</li>
+        <li><strong className={strong}>Bring another agent</strong> and get 5% of their commission for 30 days from their first paid order. The 5% comes out of the new agent&apos;s commission. Contact management about them, and tell them to visit us to be fully onboarded.</li>
       </ol>
       <div className="overflow-hidden rounded-lg border border-current/10">
         <table className="w-full text-left text-sm">

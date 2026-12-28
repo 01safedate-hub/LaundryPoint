@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { toKobo, lagosToday } from "@/lib/money";
 import { uploadEvidence, type EvidenceItem } from "@/lib/evidence";
 import { friendlyError } from "@/lib/rpc-errors";
+import { DuplicateWarning, type ExpenseMatch } from "@/components/ops/DuplicateWarning";
 import { EvidenceUploader } from "./EvidenceUploader";
 import { inputCls, labelCls } from "./ui";
 
@@ -17,6 +18,9 @@ export function ExpenseForm({ categories, points, autoApproved }: { categories: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+
+  const [dup, setDup] = useState<{ key: string; kobo: number; matches: ExpenseMatch[] } | null>(null);
+  const [why, setWhy] = useState("");
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -32,16 +36,28 @@ export function ExpenseForm({ categories, points, autoApproved }: { categories: 
     setBusy(true);
     try {
       const supabase = createClient();
+      const spentOn = String(f.get("spent_on"));
+      const key = `${kobo}|${spentOn}`;
+      // Look for the same payment first, so nothing is uploaded for a record that may already exist.
+      if (!(dup?.key === key && why.trim().length >= 5)) {
+        const { data: found } = await supabase.rpc("expense_duplicate_check", { _amount: kobo, _spent_on: spentOn });
+        const matches = (found ?? []) as unknown as ExpenseMatch[];
+        if (matches.length > 0) { setDup({ key, kobo, matches }); return; }
+      }
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Please sign in again.");
       const evidence = await uploadEvidence(supabase, user.id, items);
       const { error: err } = await supabase.rpc("submit_expense", {
         _label: label, _amount_kobo: kobo, _category_id: String(f.get("category")), _spent_on: String(f.get("spent_on")),
         _money_point_id: String(f.get("point")), _vendor: String(f.get("vendor") ?? ""), _evidence: evidence,
+        ...(why.trim().length >= 5 ? { _not_duplicate: why.trim() } : {}),
       });
-      if (err) throw new Error(friendlyError(err.message));
+      if (err) {
+        if (err.message.includes("receipt_already_used")) setDup({ key, kobo, matches: [] });
+        throw new Error(friendlyError(err.message));
+      }
       setDone(autoApproved ? "Expense recorded and approved." : "Expense sent for approval. It will count once the super admin approves it.");
-      setItems([]); form.reset(); router.refresh();
+      setItems([]); setDup(null); setWhy(""); form.reset(); router.refresh();
     } catch (ex) {
       setError(ex instanceof Error ? ex.message : "Something went wrong. Please try again.");
     } finally { setBusy(false); }
@@ -62,6 +78,7 @@ export function ExpenseForm({ categories, points, autoApproved }: { categories: 
           <select id="point" name="point" className={inputCls} required defaultValue="">{<option value="" disabled>Choose</option>}{points.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
         <div className="sm:col-span-2"><label className={labelCls} htmlFor="vendor">Paid to <span className="font-normal text-ink-mute">(optional)</span></label><input id="vendor" name="vendor" className={inputCls} /></div>
       </div>
+      {dup && <DuplicateWarning matches={dup.matches} kobo={dup.kobo} reason={why} onReason={setWhy} />}
       <EvidenceUploader items={items} onChange={setItems} onError={setError} />
       <p className="text-xs text-ink-mute">Once saved, an expense cannot be edited or deleted. A mistake is corrected by voiding it with a reason.</p>
       <button className="btn-primary" disabled={busy}>{busy ? "Saving" : autoApproved ? "Save expense" : "Send for approval"}</button>

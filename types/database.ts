@@ -696,6 +696,7 @@ export type Database = {
       }
       expenses: {
         Row: {
+          duplicate_note: string | null
           amount_kobo: number
           category_id: string | null
           created_at: string
@@ -3462,9 +3463,12 @@ export type Database = {
       ia_request_withdrawal: { Args: never; Returns: Json }
       admin_ia_set_referrer: { Args: { _recruit: string; _referrer: string | null }; Returns: undefined }
       admin_ia_referrals: { Args: never; Returns: Json }
+      expense_duplicate_check: { Args: { _amount: number; _spent_on: string }; Returns: Json }
+      expense_duplicate_flags: { Args: { _ids: string[] }; Returns: { id: string; same_amount: Json; same_receipt: Json }[] }
+      public_price_list: { Args: never; Returns: Json }
       stain_chemicals: { Args: never; Returns: { id: string; name: string }[] }
       inv_save_item: { Args: { _id: string | null; _group: string; _name: string; _description: string; _charged: boolean; _photos: string[] }; Returns: string }
-      inv_add_batch: { Args: { _item: string; _quantity: string; _cost_kobo: number; _bought_on: string; _money_point: string }; Returns: string }
+      inv_add_batch: { Args: { _item: string; _quantity: string; _cost_kobo: number; _bought_on: string; _money_point: string; _not_duplicate?: string }; Returns: string }
       inventory_overview: { Args: never; Returns: Json }
       inv_finish_batch: { Args: { _batch: string }; Returns: undefined }
       inv_cancel_batch: { Args: { _batch: string }; Returns: undefined }
@@ -3864,7 +3868,7 @@ export type Database = {
         Args: {
           _amount_kobo: number
           _category_id: string
-          _evidence: Json
+          _not_duplicate?: string; _evidence: Json
           _label: string
           _money_point_id: string
           _spent_on: string

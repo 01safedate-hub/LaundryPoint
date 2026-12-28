@@ -28,6 +28,9 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
     loadProofs(supabase, "expense_id", list.map((r) => r.id)),
     people.length ? supabase.from("profiles").select("id,full_name").in("id", people) : Promise.resolve({ data: [] as { id: string; full_name: string }[] }),
   ]);
+  const { data: flagRows } = list.length ? await supabase.rpc("expense_duplicate_flags", { _ids: list.map((r) => r.id) }) : { data: [] };
+  type M = { id: string; label: string; spent_on: string };
+  const flagOf = new Map((flagRows ?? []).map((x) => [x.id, { amount: (x.same_amount ?? []) as unknown as M[], receipt: (x.same_receipt ?? []) as unknown as M[] }]));
   const nameOf = new Map((profs ?? []).map((p) => [p.id, p.full_name || "Unnamed"]));
   const catOf = new Map((cats ?? []).map((c) => [c.id, c.name]));
   const ptOf = new Map((pts ?? []).map((p) => [p.id, p.name]));
@@ -62,6 +65,9 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
             </div>
             <div className="mt-3"><ProofLinks proofs={proofs.get(r.id)} /></div>
             {r.decision_note && <p className="mt-2 text-sm text-ink-soft">Decision note: {r.decision_note}</p>}
+            {(flagOf.get(r.id)?.receipt.length ?? 0) > 0 && <p className="mt-2 rounded-md border border-red-200 bg-red-50 p-2 text-sm text-red-800">Same receipt picture as: {flagOf.get(r.id)!.receipt.map((m) => `${m.label} (${longDate(m.spent_on)})`).join(", ")}.</p>}
+            {(flagOf.get(r.id)?.amount.length ?? 0) > 0 && <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 p-2 text-sm text-amber-900">Possible duplicate, same amount: {flagOf.get(r.id)!.amount.map((m) => `${m.label} (${longDate(m.spent_on)})`).join(", ")}.</p>}
+            {r.duplicate_note && <p className="mt-2 text-sm text-ink-soft">Recorder says it is a different payment: {r.duplicate_note}</p>}
             {r.status === "voided" && <p className="mt-2 text-sm text-ink-soft">Voided: {r.void_reason}</p>}
             <DecisionButtons id={r.id} kind="expense" status={r.status} />
           </article>

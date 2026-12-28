@@ -30,10 +30,14 @@ export async function saveItem(input: { id: string | null; group: string; name: 
   return done(error, "Saved.");
 }
 
-export async function addPurchase(input: { item: string; quantity: string; costKobo: number; boughtOn: string; moneyPoint: string }): Promise<Result> {
+export async function addPurchase(input: { item: string; quantity: string; costKobo: number; boughtOn: string; moneyPoint: string; notDuplicate?: string }): Promise<Result & { matches?: { id: string; label: string; spent_on: string; status: string; by?: string }[] }> {
   const { supabase } = await requireRole([...STAFF]);
   if (!Number.isFinite(input.costKobo) || input.costKobo <= 0) return { ok: false, message: "Type what it cost." };
-  const { error } = await supabase.rpc("inv_add_batch", { _item: input.item, _quantity: input.quantity.slice(0, 40), _cost_kobo: Math.round(input.costKobo), _bought_on: input.boughtOn, _money_point: input.moneyPoint });
+  const { error } = await supabase.rpc("inv_add_batch", { _item: input.item, _quantity: input.quantity.slice(0, 40), _cost_kobo: Math.round(input.costKobo), _bought_on: input.boughtOn, _money_point: input.moneyPoint, ...(input.notDuplicate ? { _not_duplicate: input.notDuplicate } : {}) });
+  if (error?.message.includes("possible_duplicate")) {
+    const { data } = await supabase.rpc("expense_duplicate_check", { _amount: Math.round(input.costKobo), _spent_on: input.boughtOn });
+    return { ok: false, message: friendlyError(error.message), matches: (data ?? []) as unknown as { id: string; label: string; spent_on: string; status: string; by?: string }[] };
+  }
   return done(error, "Purchase saved.");
 }
 

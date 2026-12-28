@@ -48,6 +48,7 @@ export function CustomerSidebar({ onboarding = false, name = "Customer account" 
   const groups = onboarding
     ? [{ label: "Get started", items: [
         { href: "/services", label: "Services", icon: "hub", exact: true },
+        { href: "/price-list", label: "Price pictures", icon: "money", exact: true },
         { href: "/onboarding/location", label: "Check service area", icon: "home", exact: true },
         { href: "/cleaning", label: "Home cleaning", icon: "home", exact: false },
         PLAN_ITEM,
@@ -59,6 +60,7 @@ export function CustomerSidebar({ onboarding = false, name = "Customer account" 
         hasActiveSubscription ? MANAGE_ITEM : PLAN_ITEM,
         ...(hasCustoms ? [{ href: "/my-customs", label: "My customs", icon: "customers", exact: false }] : []),
         { href: "/request", label: "Book a pickup", icon: "dispatch", exact: true },
+        { href: "/price-list", label: "Price pictures", icon: "money", exact: true },
         { href: "/cleaning/my", label: "My cleaning", icon: "home", exact: false },
         { href: "/account/extra-clothes", label: "Pickup bills", icon: "money", exact: true },
         { href: "/account", label: "Settings", icon: "settings", exact: true },

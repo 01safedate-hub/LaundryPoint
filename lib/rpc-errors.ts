@@ -1,4 +1,6 @@
 const MESSAGES: Record<string, string> = {
+  possible_duplicate: "This looks like it is already recorded. If it is a different payment, say why.",
+  receipt_already_used: "This receipt is already attached to another expense. If that is correct, say why.",
   // Quick orders and pay later: listed first because they contain older generic keys (not_allowed, balance_due, limit).
   quick_order_not_allowed: "Quick orders are for marketing agents and verified commission agents only.",
   quick_orders_off: "Quick orders are switched off. The client brings the clothes to the hub and gives the secretary your name.",

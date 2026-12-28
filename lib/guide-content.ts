@@ -146,6 +146,8 @@ export const STAFF_CHAPTERS: GuideChapter[] = [
           "When they pay, open the order and record it in the yellow Not paid yet box: cash, POS or bank transfer, and which money point.",
           "If they paid less than the bill, change Amount received to what they actually paid, choose why and say what happened. It is saved as a short payment, the super admin is told, and the agent's commission is worked out on what was really paid.",
         ] },
+      { id: "twice", title: "Do not record an expense twice", href: "/staff/expenses",
+        body: ["If the same amount is already recorded around that date, or the receipt picture was used before, the app shows it to you. Check it. Save again only if it really is a different payment, and say why."] },
       { id: "inventory", title: "Inventory", href: "/staff/inventory", always: true,
         body: ["Keep every chemical and supply here: detergent, liquid soap, fabric softener, stain removers and anything else. Add the item once, with a photo and description, then record each purchase."],
         points: [
@@ -229,6 +231,8 @@ export const STAFF_CHAPTERS: GuideChapter[] = [
     id: "agent", title: "Marketing agents: clients, pickups and deliveries", roles: ["delivery_agent", "commission_agent"],
     summary: "How you earn, bringing clients, prices, your jobs, codes at the door, failed visits, referrals and your commission.",
     steps: [
+      { id: "bringagent", title: "Bringing a new agent", href: "/staff/my-target",
+        body: ["Contact management with their name and phone number, and tell them they must visit us in person to be fully onboarded. Once management records that you brought them, you get 5% of their commission for 30 days from their first paid order."] },
       { id: "earn", title: "How you earn", href: "/staff/my-target",
         body: ["As a marketing agent you are paid commission only. You bring clients, and you pick up and deliver for them."],
         points: [

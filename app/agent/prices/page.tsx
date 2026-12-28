@@ -1,17 +1,19 @@
 import { createClient } from "@/lib/supabase/server";
 import { naira } from "@/lib/format";
 import { longDate } from "@/lib/money";
-import { PriceImages, type PriceItem } from "@/components/agent/PriceImages";
+import { PriceImages, type PriceExtras, type PriceItem } from "@/components/agent/PriceImages";
 
 export const metadata = { title: "Prices" };
 
 export default async function AgentPrices() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const [{ data }, { data: prof }] = await Promise.all([
+  const [{ data }, { data: prof }, { data: pub }] = await Promise.all([
     supabase.rpc("price_list"),
     user ? supabase.from("profiles").select("full_name,phone").eq("id", user.id).maybeSingle() : Promise.resolve({ data: null }),
+    supabase.rpc("public_price_list"),
   ]);
+  const extras = pub as unknown as PriceExtras;
   const pl = data as unknown as { promo: boolean; updated_at: string | null; items: PriceItem[] } | null;
   if (!pl) return <p className="card p-5 text-sm">Prices show here once your partner account is approved.</p>;
   const groups = new Map<string, PriceItem[]>();
@@ -27,7 +29,7 @@ export default async function AgentPrices() {
       <section className="card space-y-3 p-6" aria-labelledby="img">
         <h2 id="img" className="text-lg font-semibold">Images to share and print</h2>
         <p className="text-sm text-ink-soft">These images carry your name and phone number, so people call you. Download them, post on your WhatsApp status and groups, or print them.</p>
-        <PriceImages items={pl.items} promo={pl.promo} agentName={prof?.full_name ?? "LaundryPoint"} agentPhone={prof?.phone ?? null} />
+        <PriceImages items={pl.items} promo={pl.promo} extras={extras} agentName={prof?.full_name ?? "LaundryPoint"} agentPhone={prof?.phone ?? null} />
       </section>
 
       <section className="card overflow-hidden" aria-labelledby="all">

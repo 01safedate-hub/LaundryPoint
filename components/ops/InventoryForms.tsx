@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { addPurchase, cancelPurchase, finishPurchase, saveItem, saveStainPrices } from "@/app/staff/(app)/inventory/actions";
+import { DuplicateWarning, type ExpenseMatch } from "@/components/ops/DuplicateWarning";
 import { inputCls, labelCls } from "@/components/admin/ui";
 import { PHOTO_PROBLEM, compressImage, extFor } from "@/lib/compress-image";
 import { createClient } from "@/lib/supabase/client";
@@ -76,16 +77,23 @@ export function PurchaseForm({ item, points, today }: { item: string; points: { 
   const [cost, setCost] = useState("");
   const [date, setDate] = useState(today);
   const [point, setPoint] = useState(points[0]?.id ?? "");
+  const [matches, setMatches] = useState<ExpenseMatch[]>([]);
+  const [why, setWhy] = useState("");
   return (
     <form className="space-y-3" onSubmit={async (e) => {
       e.preventDefault();
       if (!window.confirm(`Save a purchase of ₦${(kobo(cost) / 100).toLocaleString()}? It is also recorded as a company expense.`)) return;
-      await run(() => addPurchase({ item, quantity, costKobo: kobo(cost), boughtOn: date, moneyPoint: point }));
+      await run(async () => {
+        const r = await addPurchase({ item, quantity, costKobo: kobo(cost), boughtOn: date, moneyPoint: point, ...(why.trim().length >= 5 ? { notDuplicate: why.trim() } : {}) });
+        setMatches(r.matches ?? []);
+        return r;
+      });
     }}>
       <div><label htmlFor={`q-${item}`} className={labelCls}>Size or quantity</label><input id={`q-${item}`} maxLength={40} value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="e.g. 5 litres" className={inputCls} /></div>
       <div><label htmlFor={`c-${item}`} className={labelCls}>Price it was bought (₦)</label><input id={`c-${item}`} inputMode="decimal" required value={cost} onChange={(e) => setCost(e.target.value)} className={inputCls} /></div>
       <div><label htmlFor={`dt-${item}`} className={labelCls}>Date bought</label><input id={`dt-${item}`} type="date" required max={today} value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} /></div>
       <div><label htmlFor={`m-${item}`} className={labelCls}>Money came from</label><select id={`m-${item}`} value={point} onChange={(e) => setPoint(e.target.value)} className={inputCls}>{points.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+      {matches.length > 0 && <DuplicateWarning matches={matches} kobo={kobo(cost)} reason={why} onReason={setWhy} />}
       <button className="btn-secondary" disabled={busy}>{busy ? "Saving" : "Save purchase"}</button>
       <Note msg={msg} />
     </form>
